@@ -109,6 +109,11 @@ legend{font:700 1.05rem Georgia,serif;padding:0 .4rem}
 #lvl .card{max-width:1000px;margin:.8rem auto 0;border:2px solid var(--gold)}
 footer{text-align:center;padding:1.5rem 1rem;border-top:1px solid var(--line);font-size:.9rem}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#nav a{display:flex;align-items:center;gap:.35rem}
+#gpreview h4{margin:.9rem 0 .25rem;color:var(--gold-d)}
+#gpreview p{margin:.2rem 0;padding:.25rem .4rem;border-left:3px solid var(--line)}
+#live-create select[multiple]{min-height:7rem}
+@media(max-width:820px){nav a{padding:.65rem .7rem}}
 </style>
 </head>
 <body>
@@ -255,7 +260,7 @@ function route(){
 }
 const yrStart=y=>+String(y||'').slice(0,4);
 const lvlDue=()=>!!(profile&&profile.niveau&&profile.niveau<5&&profile.level_year&&yrStart(profile.level_year)<yrStart(YEARS[0]));
-const filsFor=n=>[...new Set(CAT.filter(c=>Math.ceil(c[1]/2)===+n).flatMap(c=>c[0]))];
+const filsFor=n=>[...new Set([...CAT.filter(c=>Math.ceil(c[1]/2)===+n).flatMap(c=>c[0]),...(Number(n)>=3&&Number(n)<=5?['GSA']:[])])];
 async function loadCatalog(force){
   if(!db||(_catOK&&!force))return;
   const rows=await q(db.from('catalog').select('*').order('semestre').order('ue').order('code'));
@@ -691,12 +696,12 @@ R.projet=async id=>{
   if(!can)return set(top+`<div class="card"><p>${esc(p.summary)}</p><p class="small">Le détail du projet est réservé à ses membres.</p>${mine?.status==='pending'?'<p>Votre demande est en attente de validation.</p>':mine?.status==='rejected'?'<p>Votre demande a été refusée.</p>':`<button class="btn" onclick="joinReq(${id})">Demander à rejoindre</button>`}</div>`);
   const[dd,tasks,ups]=await Promise.all([q(db.from('project_details').select('*').eq('project_id',id)),q(db.from('project_tasks').select('*').eq('project_id',id).order('num')),q(db.from('project_updates').select('*').eq('project_id',id).order('id',{ascending:false}))]);
   const d=dd[0]||{},acc=mem.filter(m=>m.status==='accepted'),pend=mem.filter(m=>m.status==='pending');
-  set(top+`<button class="btn sm" onclick="openProjectChat(${id})">Discussion de l’équipe</button><div class="card pc"><p>${esc(p.summary)}</p>${d.description?`<h3>Description</h3><p style="white-space:pre-line">${esc(d.description)}</p>`:''}${d.objectives?`<h3>Objectifs</h3><p style="white-space:pre-line">${esc(d.objectives)}</p>`:''}<p class="small">${d.start_date?'Début : '+dt(d.start_date)+' · ':''}${d.end_date?'Fin prévue : '+dt(d.end_date):''}</p>${d.roadmap_path?`<button class="btn sm" onclick="projFile('${esc(d.roadmap_path)}')">Télécharger la feuille de route</button>`:''}</div>
+  set(top+`<button class="btn sm" onclick="openProjectChat(${id})">Discussion de l’équipe</button> <a class="btn sm alt" href="#/live">🔴 Live du projet</a><div class="card pc"><p>${esc(p.summary)}</p>${d.description?`<h3>Description</h3><p style="white-space:pre-line">${esc(d.description)}</p>`:''}${d.objectives?`<h3>Objectifs</h3><p style="white-space:pre-line">${esc(d.objectives)}</p>`:''}<p class="small">${d.start_date?'Début : '+dt(d.start_date)+' · ':''}${d.end_date?'Fin prévue : '+dt(d.end_date):''}</p>${d.roadmap_path?`<button class="btn sm" onclick="projFile('${esc(d.roadmap_path)}')">Télécharger la feuille de route</button>`:''}</div>
   <h3>Tâches</h3><div class="tw"><table><tr><th>N°</th><th>Tâche</th><th>État</th>${owner?'<th>Action</th>':''}</tr>${tasks.map(t=>`<tr><td>${t.num}</td><td>${owner?`<input value="${esc(t.label)}" onchange="taskEdit(${t.id},this.value)">`:esc(t.label)}</td><td>${owner?`<input type="checkbox" ${t.is_done?'checked':''} onchange="taskDone(${t.id},this.checked)"> `:(t.is_done?'terminée ':'à faire ')}${t.done_at?`<span class="small">${dtt(t.done_at)}</span>`:''}</td>${owner?`<td><button class="btn sm danger" onclick="taskDel(${t.id})">Supprimer</button></td>`:''}</tr>`).join('')}</table></div>
   ${owner?`<form id="nt" class="row"><input name="num" type="number" min="1" value="${Math.max(0,...tasks.map(t=>t.num))+1}" style="flex:0 0 5.5rem" aria-label="Numéro"><input name="label" placeholder="Nouvelle tâche" required aria-label="Libellé"><button class="btn sm">Ajouter la tâche</button></form>`:''}
   <h3 class="sep">Progression</h3>${owner?`<form id="up" class="card"><label>Où en êtes-vous par rapport à la feuille de route ?<textarea name="body" rows="3" required></textarea></label><div class="fields"><label>Tâche terminée (facultatif)<select name="task"><option value="">Aucune</option>${tasks.filter(t=>!t.is_done).map(t=>`<option value="${t.id}">${t.num}. ${esc(t.label)}</option>`).join('')}</select></label><label>Fichier (facultatif)<input type="file" name="file"></label></div><button class="btn">Envoyer la progression</button></form>`:''}
   ${ups.map(u=>`<div class="card upd"><span class="tag">${dtt(u.created_at)}</span><p style="white-space:pre-line">${esc(u.body)}</p>${u.file_path?`<button class="btn sm alt" onclick="projFile('${esc(u.file_path)}')">Télécharger le fichier</button>`:''}</div>`).join('')||'<p>Aucune progression envoyée pour le moment.</p>'}
-  <h3 class="sep">Équipe</h3><div class="card"><ul>${acc.map(m=>`<li>${esc(m.full_name)} <span class="small">${m.role==='owner'?'porteur du projet':'membre'}</span></li>`).join('')}</ul></div>
+  <h3 class="sep">Équipe</h3><div class="card"><ul>${acc.map(m=>`<li>${esc(m.full_name)} <span class="small">${m.role==='owner'?'porteur du projet':'membre'}</span> ${owner&&m.user_id!==p.owner_id?`<button class="btn sm danger" onclick="removeProjectMember(${id},'${m.user_id}')">Retirer</button>`:''}</li>`).join('')}</ul></div>
   ${owner&&pend.length?`<h3>Demandes pour rejoindre</h3>${pend.map(m=>`<div class="card"><b>${esc(m.full_name)}</b> <span class="small">${dtt(m.created_at)}</span> <button class="btn sm" onclick="decide(${id},'${m.user_id}',true)">Accepter</button> <button class="btn sm danger" onclick="decide(${id},'${m.user_id}',false)">Refuser</button></div>`).join('')}`:''}`);
   if(owner){
     $('#nt').onsubmit=async e=>{e.preventDefault();const f=e.target,{error}=await db.from('project_tasks').insert({project_id:id,num:+f.num.value,label:f.label.value.trim()});error?toast(error.code==='23505'?'Ce numéro de tâche existe déjà':error.message,1):route()};
@@ -924,7 +929,7 @@ R.admin=async(tab='contenus')=>{
   const dbtn=t=>x=>`<button class="btn sm danger" onclick="del('${t}',${x.id})">Supprimer</button>`;
   if(tab==='contenus'){
     const rows=await q(db.from('contents').select('*').order('id',{ascending:false})),svx=await svcAll();
-    set(head+`<form id="af" class="card"><h3>Ajouter un contenu</h3><div class="fields"><label>Type<select name="kind"><option value="auto">Détecter automatiquement</option><option value="pdf">PDF</option><option value="word">Word</option><option value="excel">Excel</option><option value="powerpoint">PowerPoint</option><option value="audio">Audio</option><option value="video">Vidéo</option><option value="image">Image</option><option value="autre">Autre</option></select></label><label>Titre<input name="title" required></label><label>Section<select name="section"><option value="cours">Cours</option><option value="culture">Culture</option><option value="service">Produit / service</option><option value="repetition">Cours de répétition (inscrits)</option></select></label><label>Catégorie (culture)<select name="category"><option value="">Aucune</option><option value="livre">Livre</option><option value="roman">Roman</option><option value="video">Vidéo éducative</option><option value="epreuve">Épreuve</option><option value="autre">Autre</option></select></label><label>Visible par<select name="audience"><option value="tous">Tous</option><option value="etudiant">Étudiants</option><option value="eleve">Élèves</option></select></label><label>Niveaux ou classes concernés (facultatif, plusieurs possibles)<select name="classe" multiple size="6"><optgroup label="Étudiants">${[1,2,3,4,5].map(n=>`<option value="N${n}">Niveau ${n}</option>`).join('')}</optgroup><optgroup label="Lycée">${CLASSES.lycee.map(c=>`<option>${c}</option>`).join('')}</optgroup><optgroup label="Primaire">${CLASSES.primaire.map(c=>`<option>${c}</option>`).join('')}</optgroup></select></label><label><span><input type="checkbox" name="is_public"> Fichier public (visible par tous)</span></label><label>Année académique<select name="annee_academique"><option value="">Toutes les années</option>${YEARS.map(y=>`<option>${y}</option>`).join('')}</select></label><label>Filière<input name="filiere" placeholder="TTL, GLTCO, AMA, GSI"></label><label>Niveau<input name="niveau" placeholder="1 à 5"></label><label>Semestre<input name="semestre"></label><label>Code UE / EC<input name="ue_code"></label></div>
+    set(head+`<form id="af" class="card"><h3>Ajouter un contenu</h3><div class="fields"><label>Type<select name="kind"><option value="auto">Détecter automatiquement</option><option value="pdf">PDF</option><option value="word">Word</option><option value="excel">Excel</option><option value="powerpoint">PowerPoint</option><option value="audio">Audio</option><option value="video">Vidéo</option><option value="image">Image</option><option value="autre">Autre</option></select></label><label>Titre<input name="title" required></label><label>Section<select name="section"><option value="cours">Cours</option><option value="culture">Culture</option><option value="service">Produit / service</option><option value="repetition">Cours de répétition (inscrits)</option></select></label><label>Catégorie (culture)<select name="category"><option value="">Aucune</option><option value="livre">Livre</option><option value="roman">Roman</option><option value="video">Vidéo éducative</option><option value="epreuve">Épreuve</option><option value="autre">Autre</option></select></label><label>Visible par<select name="audience"><option value="tous">Tous</option><option value="etudiant">Étudiants</option><option value="eleve">Élèves</option></select></label><label>Niveaux ou classes concernés (facultatif, plusieurs possibles)<select name="classe" multiple size="6"><optgroup label="Étudiants">${[1,2,3,4,5].map(n=>`<option value="N${n}">Niveau ${n}</option>`).join('')}</optgroup><optgroup label="Lycée">${CLASSES.lycee.map(c=>`<option>${c}</option>`).join('')}</optgroup><optgroup label="Primaire">${CLASSES.primaire.map(c=>`<option>${c}</option>`).join('')}</optgroup></select></label><label><span><input type="checkbox" name="is_public"> Fichier public (visible par tous)</span></label><label>Année académique<select name="annee_academique"><option value="">Toutes les années</option>${YEARS.map(y=>`<option>${y}</option>`).join('')}</select></label><label>Filière<input name="filiere" placeholder="TTL, GLTCO, AMA, GSI, GSA"></label><label>Niveau<input name="niveau" placeholder="1 à 5"></label><label>Semestre<input name="semestre"></label><label>Code UE / EC<input name="ue_code"></label></div>
     <label>Description<textarea name="description" rows="2"></textarea></label><label>Service concerné (section « Produit / service »)<select name="service_key"><option value="">Aucun</option>${svcOpts(svx)}</select></label><div class="fields"><label>Prix indicatif en FCFA (facultatif)<input name="price" type="number" min="0"></label><label><span><input type="checkbox" name="orderable" checked> Afficher le bouton « Commander »</span></label></div>
     <label><span><input type="checkbox" name="is_premium" checked> Réservé aux abonnés</span></label>
     <label>Fichier (PDF, Word, Excel, PowerPoint, audio, vidéo, image… 50 Mo max)<input type="file" name="file"></label><label>ou lien externe (contenus gratuits uniquement)<input name="url" type="url"></label><button class="btn">Ajouter à la base</button></form>${tbl(rows,['id','kind','title','section','category','audience','classe','annee_academique','filiere','niveau','semestre','ue_code','is_premium','size_bytes'],dbtn('contents'))}`);
@@ -1054,7 +1059,7 @@ R.admin=async(tab='contenus')=>{
   }else if(tab==='utilisateurs'){
     _users=(await db.rpc('list_users')).data||[];
     const rows=_users.map(x=>({...x,identifiant:String(x.email).endsWith('@'+PSEUDO)?'tél. '+x.phone:x.email,profil:x.statut==='eleve'?`Élève · ${x.categorie||''} ${x.classe||''}`.trim():x.statut==='enseignant'?'Enseignant':`Étudiant · N${x.niveau||'?'} ${x.filiere||''}`.trim(),etat:x.is_suspended?'suspendu':'actif'}));
-    set(head+'<div id="detail"></div><p class="small">Profil : changer le statut, la classe, le niveau ou la filière. Mot de passe : donner un mot de passe provisoire (utile aux élèves, qui n’ont pas d’e-mail de récupération). Un compte suspendu est déconnecté et ne peut plus agir ; ses données sont conservées.</p>'+tbl(rows,['full_name','identifiant','profil','created_at','etat'],x=>x.is_adm?'administrateur':`<button class="btn sm alt" onclick="editUser('${x.id}')">Profil</button> <button class="btn sm alt" onclick="resetPw('${x.id}')">Mot de passe</button> <button class="btn sm ${x.is_suspended?'':'danger'}" onclick="suspend('${x.id}',${!x.is_suspended})">${x.is_suspended?'Réactiver':'Suspendre'}</button>`));
+    set(head+'<div id="detail"></div><p class="small">Profil : changer le statut, la classe, le niveau ou la filière. Mot de passe : donner un mot de passe provisoire (utile aux élèves, qui n’ont pas d’e-mail de récupération). Un compte suspendu est déconnecté et ne peut plus agir ; ses données sont conservées.</p>'+tbl(rows,['full_name','identifiant','profil','created_at','etat'],x=>x.is_adm?'administrateur':`<button class="btn sm alt" onclick="editUser('${x.id}')">Profil</button> <button class="btn sm alt" onclick="resetPw('${x.id}')">Mot de passe</button> <button class="btn sm ${x.is_suspended?'':'danger'}" onclick="suspend('${x.id}',${!x.is_suspended})">${x.is_suspended?'Réactiver':'Suspendre'}</button> <button class="btn sm danger" onclick="adminDeleteUser('${x.id}')">Supprimer le compte</button>`));
   }else if(tab==='niveaux'){
     const rows=await q(db.from('level_requests').select('*,profiles(full_name,phone)').order('id',{ascending:false}));
     set(head+'<p class="small">Consultez le relevé avant de valider. En validant, le niveau (et la filière) de l’étudiant sont mis à jour.</p>'+tbl(rows.map(x=>({...x,etudiant:`${x.profiles?.full_name||''} ${x.profiles?.phone||''}`,passage:`niveau ${x.from_level} vers ${x.to_level}`})),['created_at','etudiant','passage','to_filiere','year','status'],x=>`<button class="btn sm alt" onclick="showReleve('${esc(x.file_path)}')">Voir le relevé</button>${x.status==='pending'?` <button class="btn sm" onclick="decideLevel(${x.id},true)">Valider</button> <button class="btn sm danger" onclick="decideLevel(${x.id},false)">Refuser</button>`:''}`));
@@ -1365,7 +1370,7 @@ R.repetition=async()=>{
   _c=await q(db.from('contents').select('*').eq('section','repetition').order('created_at',{ascending:false}));
   const my=profile?.statut==='eleve'?profile.classe:'N'+profile?.niveau;
   const list=_c.filter(c=>admin||!String(c.classe||'').trim()||String(c.classe).split(',').map(x=>x.trim()).includes(my));
-  set(`<h2>Cours de répétition</h2><p>${admin?'Tous les contenus.':'Contenus de votre niveau ou de votre classe ('+esc(my)+').'}</p><div class="row"><input id="rq" type="search" placeholder="Rechercher…" aria-label="Rechercher"></div><div id="list" class="grid"></div>`);
+  set(`<h2>Cours de répétition</h2><p><a class="btn sm alt" href="#/live">🔴 Live des cours de répétition</a></p><p>${admin?'Tous les contenus.':'Contenus de votre niveau ou de votre classe ('+esc(my)+').'}</p><div class="row"><input id="rq" type="search" placeholder="Rechercher…" aria-label="Rechercher"></div><div id="list" class="grid"></div>`);
   const draw=()=>{const k=toks($('#rq').value);$('#list').innerHTML=list.filter(c=>k.every(w=>norm([c.title,c.description,c.matiere,c.classe].join(' ')).includes(w))).map(contentCard).join('')||'<p>Aucun contenu pour votre classe pour le moment.</p>'};
   $('#rq').oninput=draw;draw();
 };
@@ -1382,7 +1387,7 @@ R.messages=async()=>{
   const convs=(await db.rpc('my_chats')).data||[];
   const cms=admin?await q(db.from('contact_messages').select('*').order('id',{ascending:false}).limit(100)):[];
   const rows=_nt.slice(),fresh=rows.filter(n=>!_nr.has(n.id));
-  set(`<h2>Messagerie</h2>${admin?contactHtml(cms):''}${convsHtml(convs)}${rows.length?'<button class="btn sm alt" onclick="hideAllNotifs()">Tout supprimer</button>':''}${rows.map(n=>`<div class="card${_nr.has(n.id)?'':' upd'}"><span class="tag">${dtt(n.created_at)}</span>${_nr.has(n.id)?'':' <b class="small">nouveau</b>'}<h3>${esc(n.title)}</h3><p style="white-space:pre-line">${esc(n.body)}</p>${safe(n.link)?`<a class="btn sm" href="${esc(safe(n.link))}">Ouvrir</a> `:''}${!admin?`<button class="btn sm alt" onclick="${n.sender?`openDirect('${n.sender}',${n.id})`:`openAdminChat(${n.id})`}">Répondre</button> `:''}<button class="btn sm danger" onclick="hideNotif(${n.id})">Supprimer</button></div>`).join('')||'<p>Aucun message pour le moment.</p>'}`);
+  set(`<h2>Messagerie</h2><p><a class="btn sm alt" href="#/live">🔴 Événements LIVE</a></p>${admin?contactHtml(cms):''}${convsHtml(convs)}${rows.length?'<button class="btn sm alt" onclick="hideAllNotifs()">Tout supprimer</button>':''}${rows.map(n=>`<div class="card${_nr.has(n.id)?'':' upd'}"><span class="tag">${dtt(n.created_at)}</span>${_nr.has(n.id)?'':' <b class="small">nouveau</b>'}<h3>${esc(n.title)}</h3><p style="white-space:pre-line">${esc(n.body)}</p>${safe(n.link)?`<a class="btn sm" href="${esc(safe(n.link))}">Ouvrir</a> `:''}${!admin?`<button class="btn sm alt" onclick="${n.sender?`openDirect('${n.sender}',${n.id})`:`openAdminChat(${n.id})`}">Répondre</button> `:''}<button class="btn sm danger" onclick="hideNotif(${n.id})">Supprimer</button></div>`).join('')||'<p>Aucun message pour le moment.</p>'}`);
   document.querySelectorAll('.crp').forEach(f=>f.onsubmit=async e=>{e.preventDefault();const id=+f.dataset.id,c=cms.find(x=>x.id===id),text=f.elements.text.value.trim();if(!text)return;
     const{error}=await db.rpc('reply_contact',{p_id:id,p_text:text});if(error)return toast(error.message,1);
     if(c.user_id)toast('Réponse envoyée dans la messagerie de l’utilisateur');
@@ -1547,7 +1552,7 @@ R.formation=async id=>{
   if(!m&&!tch&&!admin)return set(`<div class="card narrow"><h2>${esc(f.title)}</h2><p>Le contenu de cette formation est réservé à ses membres.</p><a class="btn" href="#/candidature/f${id}">S’inscrire</a></div>`);
   _c=await q(db.from('contents').select('*').eq('form_id',id).order('created_at',{ascending:false}));
   const steps=f.steps||[],done=new Set(m?.steps_done||[]),cert=(await q(db.from('certificates').select('*').eq('form_id',id).eq('user_id',user.id)))[0];_fcert=cert?[cert]:[];
-  set(`<a href="#/formations" class="small">Retour aux formations</a><h2>${esc(f.title)}</h2><p>${esc(f.description)}</p><p class="small">${f.duration?'Durée : '+esc(f.duration)+' · ':''}${f.start_date?'du '+dt(f.start_date)+' ':''}${f.end_date?'au '+dt(f.end_date):''}</p>
+  set(`<a href="#/formations" class="small">Retour aux formations</a><h2>${esc(f.title)}</h2><p><a class="btn sm alt" href="#/live">🔴 Live de formation</a></p><p>${esc(f.description)}</p><p class="small">${f.duration?'Durée : '+esc(f.duration)+' · ':''}${f.start_date?'du '+dt(f.start_date)+' ':''}${f.end_date?'au '+dt(f.end_date):''}</p>
   ${steps.length&&m?`<h3>Mes étapes</h3><progress value="${[...done].filter(x=>x<=steps.length).length}" max="${steps.length}"></progress><div class="card">${steps.map((x,i)=>`<p>${done.has(i+1)?'✔':'☐'} ${i+1}. ${esc(x)}</p>`).join('')}</div>`:''}
   ${cert?`<div class="card"><b>Certificat disponible</b> <button class="btn sm" onclick="certMine(${cert.id})">Télécharger le certificat</button></div>`:''}
   <h3>Contenu</h3><div class="grid">${_c.filter(c=>c.is_published).map(contentCard).join('')||'<p>Aucun contenu publié pour le moment.</p>'}</div>`);
@@ -1641,7 +1646,7 @@ R.discussion=async id=>{
   if(need())return;if(!user)return loginCard('Discussion');id=+id;clearInterval(_dc);
   const c=((await db.rpc('my_chats')).data||[]).find(x=>x.id===id);
   if(!c&&!admin)return set('<div class="card narrow"><h2>Discussion</h2><p>Cette conversation n’est pas disponible.</p><a class="btn" href="#/messages">Retour à la messagerie</a></div>');
-  set(`<a href="#/messages" class="small">Retour à la messagerie</a><h2>${esc(c?.title||'Discussion')}</h2><div id="cm" class="chatbox"></div><form id="cs" class="row"><input name="body" maxlength="1000" placeholder="Votre message…" autocomplete="off" required><button class="btn">Envoyer</button></form>`);
+  set(`<a href="#/messages" class="small">Retour à la messagerie</a><h2>${esc(c?.title||'Discussion')}</h2><p><a class="btn sm alt" href="#/live">🔴 Programmer / rejoindre un LIVE</a></p><div id="cm" class="chatbox"></div><form id="cs" class="row"><input name="body" maxlength="1000" placeholder="Votre message…" autocomplete="off" required><button class="btn">Envoyer</button></form>`);
   const draw=async()=>{
     const box=$('#cm');if(!box){clearInterval(_dc);return}
     const ms=((await db.rpc('chat_messages_view',{p_chat:id})).data||[]).slice().reverse(),end=box.scrollTop+box.clientHeight>=box.scrollHeight-40||!box.dataset.init;
@@ -1672,11 +1677,13 @@ R.etablissement=async id=>{
   const e=(await q(db.from('establishments').select('*').eq('id',id)))[0];
   if(!e||(!e.is_active&&!admin))return set('<div class="card"><p>Établissement introuvable.</p><a class="btn" href="#/etablissements">Retour aux établissements</a></div>');
   const acts=await q(db.from('establishment_activities').select('*').eq('est_id',id).eq('is_active',true).order('starts_on',{ascending:false}).order('id',{ascending:false}));
+  const lives=await q(db.from('live_events').select('*').eq('establishment_id',id).order('starts_at',{ascending:false}).limit(30));
   const ph=digits(e.phone),site=safeL(e.website);
   set(`<a href="#/etablissements" class="small">Retour aux établissements</a>${e.cover_path?`<img src="${esc(pub(e.cover_path))}" alt="" style="width:100%;max-height:240px;object-fit:cover;border-radius:12px;margin:.5rem 0">`:''}
   <div style="display:flex;gap:.8rem;align-items:center">${e.logo_path?`<img src="${esc(pub(e.logo_path))}" alt="" style="width:64px;height:64px;border-radius:50%;object-fit:cover;border:2px solid var(--gold);flex:none">`:''}<div><h2 style="margin:0">${esc(e.name)}</h2>${e.kind?`<span class="tag">${esc(e.kind)}</span>`:''}</div></div>
   <p style="white-space:pre-line">${esc(e.description)}</p>${e.video_url?mediaEmbed(e.video_url):''}
   <div class="card">${e.address?`<p><b>Adresse :</b> ${esc(e.address)}</p>`:''}${e.phone?`<p><b>Téléphone :</b> <a href="tel:${esc(String(e.phone).replace(/\s/g,''))}">${esc(e.phone)}</a></p>`:''}${e.email?`<p><b>E-mail :</b> <a href="mailto:${esc(e.email)}">${esc(e.email)}</a></p>`:''}${site?`<p><b>Site web :</b> <a href="${esc(site)}" target="_blank" rel="noopener">${esc(e.website)}</a></p>`:''}${ph?`<a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/237${ph}?text=${encodeURIComponent('Bonjour, je vous contacte depuis EFX STUDYPLACE.')}">Contacter sur WhatsApp</a>`:''}</div>
+  ${lives.length?'<h3 class="sep">🔴 Événements LIVE</h3><div class="grid">'+lives.map(ev=>'<div class="card"><span class="tag">'+(livePast(ev)?'Passé de '+liveAgo(ev):'Programmé')+'</span><h3>'+esc(ev.title)+'</h3><p>'+new Date(ev.starts_at).toLocaleString(LOC)+'</p>'+(livePast(ev)&&ev.replay_path?'<button class="btn sm" onclick="liveReplay('+ev.id+')">▶ Revivre</button>':(!livePast(ev)?'<button class="btn sm" onclick="liveOpenRoom('+ev.id+')">Rejoindre</button>':''))+'</div>').join('')+'</div>':''}
   <h3 class="sep">Activités</h3><div class="grid">${acts.map(a=>`<div class="card pc">${a.image_path&&!(a.video_url||a.video_path)?`<img src="${esc(pub(a.image_path))}" alt="" style="width:100%;max-height:200px;object-fit:cover;border-radius:8px;margin-bottom:.5rem">`:''}${vidOf(a)}${actDates(a)?`<span class="tag">${actDates(a)}</span>`:''}<h3>${esc(a.title)}</h3><p style="white-space:pre-line">${esc(a.description)}</p>${safe(a.link)?`<a class="btn sm" href="${esc(safe(a.link))}" target="_blank" rel="noopener">En savoir plus</a>`:''}</div>`).join('')||'<p>Aucune activité pour le moment.</p>'}</div>`);
 };
 let _eid=null;
@@ -1691,6 +1698,185 @@ async function etabAdmin(head){
       const{error}=await db.from('establishment_activities').insert({est_id:_eid,title:v.title.trim(),description:v.description||null,link:safeL(v.link)||null,starts_on:v.starts_on||null,ends_on:v.ends_on||null,image_path:ip,video_url:(v.video_url||'').trim()||null,video_path:vp});
       if(error)throw error;toast('Activité ajoutée');route()}catch(x){toast(x.message||'Échec',1)}};
 }
+
+
+
+async function adminDeleteUser(uid){
+  if(!admin)return toast('Accès réservé à l’administrateur',1);
+  if(!confirm('Supprimer définitivement ce compte et ses données associées ? Cette action est irréversible.'))return;
+  const{error}=await db.rpc('admin_delete_user',{p_uid:uid});
+  if(error)toast(error.message,1);else{toast('Compte supprimé');route()}
+}
+async function removeProjectMember(projectId,uid){
+  if(!confirm('Retirer définitivement ce membre du projet ?'))return;
+  const{error}=await db.rpc('remove_project_member',{p_project:projectId,p_uid:uid});
+  if(error)toast(error.message,1);else{toast('Membre retiré du projet');route()}
+}
+
+// ===== Extensions demandées : Gestion, paramètres, recherche Google et LIVE =====
+const GOOGLE_CSE_KEY=''; // Clé Google Programmable Search JSON API (à renseigner)
+const GOOGLE_CSE_CX='';  // ID du moteur de recherche Google Programmable Search
+async function googleSearchAnswer(query){
+  if(!GOOGLE_CSE_KEY||!GOOGLE_CSE_CX)return null;
+  try{
+    const url='https://www.googleapis.com/customsearch/v1?key='+encodeURIComponent(GOOGLE_CSE_KEY)+'&cx='+encodeURIComponent(GOOGLE_CSE_CX)+'&q='+encodeURIComponent(query)+'&num=5';
+    const res=await fetch(url);if(!res.ok)throw new Error('Recherche Google indisponible ('+res.status+')');
+    const data=await res.json(),items=data.items||[];
+    if(!items.length)return '<p>Aucun résultat Google pertinent trouvé.</p><a target="_blank" rel="noopener" href="'+gUrl(query)+'">Ouvrir les résultats Google</a>';
+    return '<b>Résultats de la recherche Google</b>'+items.map(x=>'<div class="card" style="padding:.65rem;margin:.45rem 0"><a target="_blank" rel="noopener" href="'+esc(x.link)+'"><b>'+esc(x.title)+'</b></a><p>'+esc(x.snippet||'')+'</p><span class="small">'+esc(x.displayLink||'')+'</span></div>').join('')+'<p class="small">Résultats fournis par Google Programmable Search.</p>';
+  }catch(e){return '<p>La recherche Google a échoué : '+esc(e.message)+'</p><a target="_blank" rel="noopener" href="'+gUrl(query)+'">Ouvrir Google</a>'}
+}
+const _askBase=ask;
+ask=async function(qs){
+  const t=String(qs||'').trim();
+  if(!t)return;
+  const n=nz(t),known=small(n)||calc(t)||conv(n)||dateq(n)||capital(n)||match(t);
+  if(known)return _askBase(t);
+  addMsg('u',esc(t));
+  const el=addMsg('b','Recherche sur Google…');
+  const result=await googleSearchAnswer(t);
+  if(result){
+    el.innerHTML=result;
+    if(db)db.from('chat_logs').insert({user_id:user?.id??null,question:t.slice(0,500),answer:el.innerText.slice(0,800),matched:true}).then(()=>{},()=>{});
+  }else{
+    const w=await wiki(t);
+    el.innerHTML=(w?'<b>'+esc(w.title)+'</b><p>'+esc(w.text)+'</p><p><a target="_blank" rel="noopener" href="'+esc(w.url)+'">Lire la source Wikipédia</a></p>':'')+
+      '<p>Pour afficher les résultats Google directement dans le chatbot, configurez une clé Google Programmable Search JSON API et un identifiant de moteur dans GOOGLE_CSE_KEY et GOOGLE_CSE_CX au début de ce bloc.</p>'+
+      '<a target="_blank" rel="noopener" href="'+gUrl(t)+'">Consulter Google</a>';
+  }
+  $('#em').scrollTop=$('#em').scrollHeight;
+};
+
+// Menu hamburger : les rubriques de compte et les préférences sont regroupées dans Paramètres.
+(function(){
+  const n=$('#nav');if(!n)return;
+  if(!n.querySelector('a[href="#/parametres"]')){
+    const a=document.createElement('a');a.href='#/parametres';a.textContent='⚙️ Paramètres';n.appendChild(a);
+  }
+  const g=document.createElement('a');g.href='#/gestion';g.textContent='🗓️ Gestion';n.insertBefore(g,n.querySelector('a[href="#/parametres"]'));
+  const l=document.createElement('a');l.href='#/live';l.textContent='🔴 Live';n.insertBefore(l,n.querySelector('a[href="#/parametres"]'));
+  n.querySelectorAll('a').forEach(a=>{
+    const map={'#/accueil':'⌂','#/cours':'📚','#/culture':'🌍','#/projets':'🧩','#/services':'🛠️','#/abonnement':'💳','#/candidature':'📝','#/apropos':'ℹ️','#/contact':'✉️','#/connexion':'🔐'};
+    const ic=map[a.getAttribute('href')];if(ic&&!a.dataset.icon){a.dataset.icon='1';a.textContent=ic+' '+a.textContent}
+  });
+})();
+
+R.parametres=()=>{
+  const logged=user?'<a class="btn" href="#/compte">👤 Mon compte</a> <button class="btn alt" id="logout-settings">Se déconnecter</button>':
+    '<a class="btn" href="#/connexion">🔐 Se connecter</a> <a class="btn alt" href="#/inscription">📝 S’inscrire</a>';
+  set('<h2>⚙️ Paramètres</h2><div class="grid">'+
+    '<div class="card"><h3>👤 Compte</h3><p>Accéder à votre espace personnel ou à la création de compte.</p>'+logged+'</div>'+
+    '<div class="card"><h3>✉️ Contact</h3><p>Nous écrire ou consulter nos coordonnées.</p><a class="btn" href="#/contact">Ouvrir Contact</a></div>'+
+    '<div class="card"><h3>ℹ️ À propos</h3><p>Informations sur EFX STUDYPLACE.</p><a class="btn" href="#/apropos">À propos</a></div>'+
+    '<div class="card"><h3>🎨 Thème</h3><p>Choisir l’apparence du site.</p><div class="row"><button class="btn alt" id="set-light">☀️ Clair</button><button class="btn alt" id="set-dark">🌙 Sombre</button></div></div>'+
+    '<div class="card"><h3>🌐 Langue</h3><p>Choisir la langue de l’interface.</p><div class="row"><button class="btn alt" id="set-fr">🇫🇷 Français</button><button class="btn alt" id="set-en">🇬🇧 English</button></div></div></div>');
+  $('#set-light').onclick=()=>{localStorage.setItem('efx_theme','light');document.documentElement.dataset.theme='light';drawTheme();toast('Thème clair activé')};
+  $('#set-dark').onclick=()=>{localStorage.setItem('efx_theme','dark');document.documentElement.dataset.theme='dark';drawTheme();toast('Thème sombre activé')};
+  $('#set-fr').onclick=()=>setLang('fr');$('#set-en').onclick=()=>setLang('en');
+  if($('#logout-settings'))$('#logout-settings').onclick=async()=>{await db.auth.signOut();location.hash='#/accueil'};
+};
+
+// Analyse OCR de l'emploi du temps et génération d'un planning personnel PDF.
+const G_DAYS=['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'];
+const G_DAY_ALIASES={'lun':'Lundi','lundi':'Lundi','mon':'Lundi','monday':'Lundi','mar':'Mardi','mardi':'Mardi','tue':'Mardi','tuesday':'Mardi','mer':'Mercredi','mercredi':'Mercredi','wed':'Mercredi','wednesday':'Mercredi','jeu':'Jeudi','jeudi':'Jeudi','thu':'Jeudi','thursday':'Jeudi','ven':'Vendredi','vendredi':'Vendredi','fri':'Vendredi','friday':'Vendredi','sam':'Samedi','samedi':'Samedi','sat':'Samedi','saturday':'Samedi','dim':'Dimanche','dimanche':'Dimanche','sun':'Dimanche','sunday':'Dimanche'};
+function parseScheduleText(text){
+  const out=[];String(text||'').split(/\n+/).forEach(line=>{
+    const s=line.replace(/\s+/g,' ').trim();if(!s)return;
+    const dayKey=Object.keys(G_DAY_ALIASES).find(k=>new RegExp('\\b'+k+'\\b','i').test(s));
+    const times=[...s.matchAll(/\b([01]?\d|2[0-3])\s*[h:]\s*([0-5]\d)?\b/gi)].map(m=>String(+m[1]).padStart(2,'0')+':'+String(m[2]||'00').padStart(2,'0'));
+    if(dayKey&&times.length>=2&&times[0]<times[1])out.push({day:G_DAY_ALIASES[dayKey],start:times[0],end:times[1],label:s.replace(/\b([01]?\d|2[0-3])\s*[h:]\s*([0-5]\d)?\b/gi,'').trim()||'Cours / activité académique'});
+  });return out;
+}
+async function ocrSchedule(file){
+  if(!file)throw new Error('Sélectionnez un scan ou un fichier PDF.');
+  if(!window.Tesseract)await new Promise((ok_,ko)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';s.onload=ok_;s.onerror=ko;document.head.appendChild(s)});
+  const images=[];
+  if(file.type==='application/pdf'){
+    if(!window.pdfjsLib)await new Promise((ok_,ko)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';s.onload=ok_;s.onerror=ko;document.head.appendChild(s)});
+    pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    const bytes=await file.arrayBuffer(),pdf=await pdfjsLib.getDocument({data:bytes}).promise;
+    for(let i=1;i<=Math.min(pdf.numPages,8);i++){const page=await pdf.getPage(i),vp=page.getViewport({scale:1.6}),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await page.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;images.push(c)}
+  }else if(file.type.startsWith('image/'))images.push(file);else throw new Error('Formats acceptés : image JPG/PNG/WebP ou PDF.');
+  let textOut='';for(let i=0;i<images.length;i++){const r=await Tesseract.recognize(images[i],LANG==='en'?'eng':'fra');textOut+='\n'+r.data.text}
+  return textOut.trim();
+}
+R.gestion=async()=>{
+  if(need())return;if(!user)return loginCard('Gestion');
+  let saved=(await q(db.from('time_plans').select('*').eq('user_id',user.id).limit(1)))[0]||{slots:[],chores:[],day_start:'06:00',day_end:'22:00'};
+  const slots=Array.isArray(saved.slots)?saved.slots:[],chores=Array.isArray(saved.chores)?saved.chores:[];
+  set('<h2>🗓️ Gestion de mon temps</h2><p>Importez un scan lisible de votre emploi du temps scolaire ou académique. Vérifiez le texte extrait par OCR, corrigez-le si nécessaire, puis ajoutez vos tâches ménagères.</p>'+
+    '<form id="gform" class="card"><label>Scan de l’emploi du temps (image ou PDF)<input type="file" name="scan" accept="image/*,application/pdf"></label><button type="button" class="btn alt" id="gocr">🔎 Analyser le scan</button><label>Texte reconnu / créneaux occupés (corrigez si nécessaire)<textarea id="gtext" rows="7" placeholder="Exemple : Lundi 08h00 10h00 Mathématiques">'+slots.map(x=>x.day+' '+x.start+' '+x.end+' '+(x.label||'')).join('\n')+'</textarea></label><label>Tâches ménagères (une par ligne ; durée facultative après |, en minutes)<textarea id="gchores" rows="5" placeholder="Nettoyer la chambre | 30\nFaire la vaisselle | 20">'+chores.map(x=>x.label+' | '+x.minutes).join('\n')+'</textarea></label><div class="fields"><label>Début de journée<input id="gstart" type="time" value="'+esc(saved.day_start||'06:00')+'"></label><label>Fin de journée<input id="gend" type="time" value="'+esc(saved.day_end||'22:00')+'"></label></div><button class="btn" id="gsave">Enregistrer mon emploi du temps</button> <button class="btn alt" type="button" id="gmake">Gérer mon temps · Générer le PDF</button></form><div id="gpreview"></div>');
+  let scanFile=null;
+  $('#gform [name=scan]').onchange=e=>scanFile=e.target.files[0]||null;
+  $('#gocr').onclick=async()=>{try{if(!scanFile)return toast('Choisissez d’abord votre scan',1);$('#gocr').disabled=true;$('#gocr').textContent='Analyse OCR en cours…';const t=await ocrSchedule(scanFile);$('#gtext').value=t;toast('Analyse terminée : vérifiez le texte reconnu');}catch(e){toast(e.message||'Échec OCR',1)}finally{$('#gocr').disabled=false;$('#gocr').textContent='🔎 Analyser le scan'}};
+  const getPlan=()=>{
+    const sl=parseScheduleText($('#gtext').value),ch=$('#gchores').value.split(/\n+/).map(line=>{const a=line.split('|');return{label:(a[0]||'').trim(),minutes:Math.max(10,Math.min(240,parseInt(a[1],10)||30))}}).filter(x=>x.label);
+    if(!sl.length)throw new Error('Aucun créneau reconnu. Ajoutez les jours et heures au format « Lundi 08h00 10h00 ».');
+    return{sl,ch,start:$('#gstart').value||'06:00',end:$('#gend').value||'22:00'};
+  };
+  $('#gsave').onclick=async e=>{e.preventDefault();try{const p=getPlan();let path=saved.scan_path||null;if(scanFile){const ext=scanFile.name.split('.').pop().toLowerCase(),dest=user.id+'/'+Date.now()+'.'+ext;const u=await db.storage.from('planning').upload(dest,scanFile,{upsert:true});if(u.error)throw u.error;path=dest}
+    const{error}=await db.from('time_plans').upsert({user_id:user.id,slots:p.sl,chores:p.ch,day_start:p.start,day_end:p.end,scan_path:path,updated_at:new Date().toISOString()});if(error)throw error;saved={...saved,scan_path:path};toast('Emploi du temps enregistré');
+  }catch(x){toast(x.message,1)}};
+  $('#gmake').onclick=()=>{try{const p=getPlan(),byDay=[];for(const day of G_DAYS){const busy=p.sl.filter(x=>x.day===day).map(x=>({...x,a:x.start.split(':').reduce((h,m)=>h*60+ +m,0),b:x.end.split(':').reduce((h,m)=>h*60+ +m,0)})).sort((a,b)=>a.a-b.a);
+      let cursor=p.start.split(':').reduce((h,m)=>h*60+ +m,0),end=p.end.split(':').reduce((h,m)=>h*60+ +m,0),tasks=[],ix=0;
+      for(const b of [...busy,{a:end,b:end}]){while(ix<p.ch.length&&cursor+p.ch[ix].minutes<=b.a){const c=p.ch[ix++];tasks.push({day,start:minsToTime(cursor),end:minsToTime(cursor+c.minutes),label:c.label});cursor+=c.minutes}
+        cursor=Math.max(cursor,b.b||cursor)}
+      byDay.push(...busy.map(x=>({day,start:x.start,end:x.end,label:x.label||'Cours / activité académique',academic:true})),...tasks);
+    }
+    const all=byDay.sort((a,b)=>G_DAYS.indexOf(a.day)-G_DAYS.indexOf(b.day)||a.start.localeCompare(b.start));
+    $('#gpreview').innerHTML='<div class="card"><h3>Aperçu de votre planning</h3>'+G_DAYS.map(d=>'<h4>'+d+'</h4>'+all.filter(x=>x.day===d).map(x=>'<p>'+x.start+'–'+x.end+' · '+esc(x.label)+(x.academic?' <span class="tag">Académique</span>':' <span class="tag">Ménage</span>')+'</p>').join('')||'<p class="small">Aucune activité programmée.</p>').join('')+'</div>';
+    if(!window.jspdf?.jsPDF)throw new Error('Module PDF indisponible, rechargez la page.');
+    const doc=new jspdf.jsPDF(),w=doc.internal.pageSize.getWidth();doc.setFontSize(18);doc.text('Mon emploi du temps personnel',w/2,18,{align:'center'});doc.setFontSize(10);doc.text('Généré par EFX STUDYPLACE · '+new Date().toLocaleDateString(LOC),w/2,25,{align:'center'});
+    let y=36;for(const d of G_DAYS){doc.setFontSize(13);doc.text(d,14,y);y+=7;doc.setFontSize(10);for(const x of all.filter(z=>z.day===d)){if(y>275){doc.addPage();y=18}doc.text(x.start+' - '+x.end+'  '+x.label,18,y);y+=6}y+=4}
+    doc.save('emploi-du-temps-personnel.pdf');
+  }catch(x){toast(x.message,1)}};
+};
+function minsToTime(n){return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')}
+
+// Gestion des événements LIVE : salle Jitsi, invitations acceptées/refusées et rediffusion déposée.
+function livePast(e){return new Date(e.ends_at||new Date(new Date(e.starts_at).getTime()+60*60000))<new Date()}
+function liveAgo(e){const h=Math.max(0,Math.floor((Date.now()-new Date(e.ends_at||e.starts_at).getTime())/3600000));return h<24?h+' heure(s)':Math.floor(h/24)+' jour(s)'}
+async function liveOpenRoom(id){const e=(await q(db.from('live_events').select('*').eq('id',id).limit(1)))[0];if(!e)return toast('Événement introuvable',1);if(e.visibility!=='all_members'&&e.created_by!==user.id){const m=(await q(db.from('live_event_members').select('response').eq('event_id',id).eq('user_id',user.id).limit(1)))[0];if(m?.response!=='accepted')return toast('Acceptez l’invitation pour rejoindre ce LIVE',1)}
+  window.open(e.room_url,'_blank','noopener,noreferrer');if(e.status==='scheduled'&&e.created_by===user.id)await db.from('live_events').update({status:'live'}).eq('id',id);
+}
+async function liveRespond(id,response){const{error}=await db.rpc('live_respond',{p_event:id,p_response:response});error?toast(error.message,1):(toast(response==='accepted'?'Invitation acceptée':'Invitation refusée'),route())}
+async function liveReplay(id){const e=(await q(db.from('live_events').select('*').eq('id',id).limit(1)))[0];if(!e)return;if(e.replay_url)return window.open(e.replay_url,'_blank','noopener');if(e.replay_path){const r=await db.storage.from('live-recordings').createSignedUrl(e.replay_path,3600);if(r.error)return toast(r.error.message,1);window.open(r.data.signedUrl,'_blank','noopener')}}
+async function liveUploadReplay(id,file){if(!file||!['video/mp4','video/webm'].includes(file.type))return toast('Choisissez une vidéo MP4 ou WebM',1);if(file.size>500*1024*1024)return toast('La vidéo dépasse 500 Mo',1);const path=user.id+'/'+id+'-'+Date.now()+'.'+(file.type==='video/webm'?'webm':'mp4');const u=await db.storage.from('live-recordings').upload(path,file);if(u.error)return toast(u.error.message,1);const r=await db.from('live_events').update({replay_path:path,status:'past'}).eq('id',id).eq('created_by',user.id);if(r.error)toast(r.error.message,1);else toast('Rediffusion enregistrée')}
+R.live=async()=>{
+  if(need())return;if(!user)return loginCard('Live');
+  const[events,members,peers]=await Promise.all([
+    q(db.from('live_events').select('*').order('starts_at',{ascending:false}).limit(100)),
+    q(db.from('live_event_members').select('*').eq('user_id',user.id)),
+    db.rpc('list_peers').then(r=>(r.data||[]).filter(x=>x.assoc==='accepted')).catch(()=>[])
+  ]);
+  const etabs=admin?await q(db.from('establishments').select('id,name').eq('is_active',true).order('name')):[];
+  const mem=new Map(members.map(x=>[x.event_id,x])),ids=new Set(peers.map(x=>x.id));
+  const visible=events.filter(e=>admin||e.created_by===user.id||e.visibility==='all_members'||mem.has(e.id));
+  let userOpts=peers.map(p=>'<option value="'+p.id+'">'+esc(p.full_name)+'</option>').join('');
+  if(admin){const us=await db.rpc('list_users');userOpts+=(us.data||[]).filter(x=>!x.is_adm&& !ids.has(x.id)).map(p=>'<option value="'+p.id+'">'+esc(p.full_name||p.email)+'</option>').join('')}
+  set('<h2>🔴 Live</h2><p>Programmez une séance, invitez des membres et rejoignez la salle vidéo. Les événements terminés peuvent recevoir une rediffusion MP4/WebM déposée par leur organisateur.</p>'+
+  '<form id="live-create" class="card"><h3>Programmer un événement LIVE</h3><div class="fields"><label>Titre<input name="title" required maxlength="180"></label><label>Type<select name="event_type"><option value="discussion">Discussion</option><option value="formation">Formation</option><option value="repetition">Cours de répétition</option><option value="projet">Projet</option><option value="enseignement">Enseignement</option><option value="reunion">Réunion</option>'+(admin?'<option value="etablissement">Événement d’établissement (annonce à tous)</option>':'')+'</select></label>'+(admin?'<label>Établissement<select name="establishment_id"><option value="">Choisir</option>'+etabs.map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join('')+'</select></label>':'')+'<label>Date et heure<input type="datetime-local" name="starts_at" required></label><label>Durée (minutes)<input type="number" name="duration" min="15" max="600" value="60"></label></div><label>Description<textarea name="description" rows="2"></textarea></label><label>Inviter les membres (Ctrl/Cmd pour plusieurs)<select name="invites" multiple size="5">'+userOpts+'</select></label><button class="btn">Créer l’événement</button></form>'+
+  '<h3>Événements</h3><div class="grid">'+visible.map(e=>{const m=mem.get(e.id),owner=e.created_by===user.id||admin,past=livePast(e),response=m?.response;return '<div class="card"><span class="tag">'+(past?'Passé de '+liveAgo(e):e.status==='live'?'En direct':'Programmé')+'</span><h3>'+esc(e.title)+'</h3><p class="small">'+esc(e.event_type)+' · '+new Date(e.starts_at).toLocaleString(LOC)+'</p><p>'+esc(e.description||'')+'</p>'+
+    (response==='invited'?'<button class="btn sm" onclick="liveRespond('+e.id+',\'accepted\')">Rejoindre</button> <button class="btn sm alt" onclick="liveRespond('+e.id+',\'declined\')">Refuser</button>':
+    (!past&&e.status!=='cancelled'&&(owner||e.visibility==='all_members'||response==='accepted')?'<button class="btn sm" onclick="liveOpenRoom('+e.id+')">Rejoindre le LIVE</button>':''))+
+    (past&&e.replay_path||e.replay_url?'<button class="btn sm alt" onclick="liveReplay('+e.id+')">▶ Revivre</button>':'')+
+    (owner&&past&&!e.replay_path&&!e.replay_url?'<label class="small">Ajouter l’enregistrement<input type="file" accept="video/mp4,video/webm" onchange="liveUploadReplay('+e.id+',this.files[0])"></label>':'')+
+    (owner?'<p class="small">Salle vidéo : <a target="_blank" rel="noopener" href="'+esc(e.room_url)+'">ouvrir</a></p>':'')+'</div>'}).join('')||'<p>Aucun événement LIVE pour le moment.</p>'+'</div>');
+  $('#live-create').onsubmit=async ev=>{ev.preventDefault();const f=ev.target,v=Object.fromEntries(new FormData(f)),ids=[...f.invites.selectedOptions].map(o=>o.value),start=new Date(v.starts_at);if(!Number.isFinite(start.getTime())||start<new Date(Date.now()-60000))return toast('Choisissez une date future',1);
+    const type=v.event_type,est=type==='etablissement';if(est&&!admin)return toast('Seul l’administrateur peut programmer un live d’établissement',1);
+    const room='https://meet.jit.si/EFXStudyplace-'+crypto.randomUUID();
+    const row={title:v.title.trim(),description:v.description||null,event_type:type,visibility:est?'all_members':'invited',room_url:room,starts_at:start.toISOString(),ends_at:new Date(start.getTime()+(+v.duration||60)*60000).toISOString(),created_by:user.id,...(est?{establishment_id:v.establishment_id?+v.establishment_id:null}:{})};
+    if(est&&!row.establishment_id)return toast('Choisissez l’établissement concerné',1);
+    const r=await db.from('live_events').insert(row).select('id').single();if(r.error)return toast(r.error.message,1);
+    if(ids.length){const ir=await db.from('live_event_members').insert([...new Set(ids)].map(uid=>({event_id:r.data.id,user_id:uid})));if(ir.error)return toast(ir.error.message,1)}
+    if(est){
+      const nr=await db.from('notifications').insert({audience:'tous',title:'LIVE programmé : '+v.title,body:'Un événement de l’établissement est programmé le '+start.toLocaleString(LOC)+'. Rejoignez-le depuis la page Live.',link:'#/live',sender:user.id});
+      if(nr.error)toast('Événement créé, mais notification non envoyée : '+nr.error.message,1);
+      await db.from('announcements').insert({title:'LIVE programmé : '+v.title,body:'Événement de '+(etabs.find(x=>x.id===+v.establishment_id)?.name||'l’établissement')+' prévu le '+start.toLocaleString(LOC)+'. Rejoignez le direct depuis EFX STUDYPLACE.',link:'#/live',is_pinned:true,is_active:true,ends_at:row.ends_at});
+    }
+    toast('Événement LIVE programmé');route();
+  };
+};
 
 // ---------- Démarrage (après la définition de toutes les pages) ----------
 (()=>{const h=location.hash;if(/error_code=|error_description=/.test(h)){const p=new URLSearchParams(h.replace(/^#\/?/,'')),c=p.get('error_code'),d=(p.get('error_description')||'').replace(/\+/g,' ');
