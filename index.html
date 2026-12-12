@@ -144,7 +144,7 @@ button:disabled,.btn:disabled{animation:none}
   <a class="brand" href="#/accueil"><img src="MyLogo.jpg" alt="" onerror="this.remove()">EFX STUDYPLACE</a>
   <button id="burger" aria-label="Menu">☰</button>
   <nav id="nav">
-    <a href="#/accueil">Accueil</a><a href="#/cours">Cours</a><a href="#/culture">Culture</a><a href="#/projets">Projets</a><a href="#/services">Produits et services</a><a href="#/abonnement">Abonnement</a><a href="#/candidature">Candidature</a><a href="#/apropos">À propos</a><a href="#/contact">Contact</a><a href="#/connexion">Se connecter</a>
+    <a href="#/accueil">Accueil</a><a href="#/cours">Cours</a><a href="#/groupes">Groupes</a><a href="#/culture">Culture</a><a href="#/projets">Projets</a><a href="#/services">Produits et services</a><a href="#/abonnement">Abonnement</a><a href="#/candidature">Candidature</a><a href="#/apropos">À propos</a><a href="#/contact">Contact</a><a href="#/connexion">Se connecter</a>
   </nav>
   <a id="bell" class="ib" href="#/messages" hidden aria-label="Messagerie"></a>
   <button id="thm" class="ib" aria-label="Mode sombre ou clair" type="button"></button>
@@ -265,7 +265,7 @@ const R={};
 function nav(){
   let L=[['accueil','Accueil']];
   if(admin)L.push(['admin','Tableau de bord'],['portfolio','Portfolio']);
-  L.push(['cours','Cours'],['formations','Formations'],['culture','Culture'],['services','Produits et services'],['etablissements','Établissements'],['projets','Projets'],['gestion','Agenda'],['live','Live'],['parametres','Paramètres'],['groupes','Groupes'],['abonnement','Abonnement'],['candidature','Candidature'],['recherche','Rechercher'],['apropos','À propos'],['contact','Contact']);
+  L.push(['cours','Cours'],['formations','Formations'],['groupes','Groupes'],['culture','Culture'],['services','Produits et services'],['etablissements','Établissements'],['projets','Projets'],['gestion','Agenda'],['live','Live'],['parametres','Paramètres'],['abonnement','Abonnement'],['candidature','Candidature'],['recherche','Rechercher'],['apropos','À propos'],['contact','Contact']);
   if(_rep||admin||profile?.statut==='enseignant')L.splice(4,0,['repetition','Cours de répétition']);
   if(profile?.statut==='enseignant'){L.push(['enseignant','Espace enseignant'],['postuler-enseignement','Postuler à une formation / répétition']);}if(admin)L.push(['inbox-enseignants','Inbox enseignants']);
   if(_prizes.length)L.push(['primes','Mes primes']);
