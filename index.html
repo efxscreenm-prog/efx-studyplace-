@@ -131,7 +131,12 @@ footer{text-align:center;padding:1.5rem 1rem;border-top:1px solid var(--line);fo
 button,.btn{animation:efxButtonPulse 5s ease-in-out infinite;transform-origin:center}
 button:disabled,.btn:disabled{animation:none}
 @media(prefers-reduced-motion:reduce){button,.btn{animation:none!important}}
-@media(max-width:820px){#page-history{position:relative;z-index:2}main{padding-left:.65rem;padding-right:.65rem}}
+#page-history{position:relative;z-index:6;display:flex;justify-content:space-between;align-items:center;gap:.75rem;width:100%;min-height:54px;padding:.45rem clamp(.65rem,2.2vw,1.5rem);background:var(--soft);border-bottom:1px solid var(--line)}
+#page-history .history-arrow{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;min-width:112px;min-height:42px;padding:.45rem .9rem;border:1px solid var(--gold-d);border-radius:10px;background:var(--gold);color:#fff;font:700 .95rem system-ui;cursor:pointer;box-shadow:0 2px 5px #0002}
+#page-history .history-arrow:disabled{opacity:.48;cursor:not-allowed;filter:grayscale(.35)}
+#page-history .history-label{font-size:.82rem;color:var(--gold-d);font-weight:700;text-align:center}
+@media(max-width:820px){#page-history{position:relative;z-index:6}#page-history .history-arrow{min-width:104px;min-height:44px;padding:.45rem .65rem}main{padding-left:.65rem;padding-right:.65rem}}
+@media(max-width:380px){#page-history .history-arrow{min-width:92px;font-size:.84rem}#page-history .history-label{font-size:.72rem}}
 </style>
 </head>
 <body>
@@ -146,7 +151,7 @@ button:disabled,.btn:disabled{animation:none}
   <button id="lng" class="ib" aria-label="Langue" type="button" style="font:700 .72rem system-ui"></button>
   <a id="me" class="me" href="#/compte"></a>
 </header>
-<div id="page-history" style="display:flex;justify-content:space-between;align-items:center;width:100%;padding:.35rem clamp(.65rem,2.2vw,1.5rem);background:var(--soft)"><button id="page-back" class="ib" type="button" aria-label="Page précédente" hidden>← Précédent</button><span class="small">Navigation</span><button id="page-forward" class="ib" type="button" aria-label="Page suivante" hidden>Suivant →</button></div>
+<div id="page-history" aria-label="Navigation entre les pages"><button id="page-back" class="history-arrow" type="button" aria-label="Page précédente" title="Revenir à la page précédente">← <span>Précédent</span></button><span class="history-label">Navigation</span><button id="page-forward" class="history-arrow" type="button" aria-label="Page suivante" title="Avancer vers la page suivante"><span>Suivant</span> →</button></div>
 <div id="lvl"></div>
 <div id="bn" class="card" hidden style="width:100%;max-width:none;margin:.5rem 0"></div>
 <main id="app">
@@ -384,7 +389,7 @@ async function setUser(u){
   startNotifs();
 }
 let _pageTrail=[],_pagePos=-1,_pageBackUsed=false,_pageTravel=false;
-function pageNavDraw(){const b=$('#page-back'),f=$('#page-forward');if(!b||!f)return;b.hidden=_pagePos<=0;f.hidden=!_pageBackUsed||_pagePos<0||_pagePos>=_pageTrail.length-1;}
+function pageNavDraw(){const b=$('#page-back'),f=$('#page-forward');if(!b||!f)return;b.hidden=false;f.hidden=false;b.disabled=_pagePos<=0;f.disabled=!_pageBackUsed||_pagePos<0||_pagePos>=_pageTrail.length-1;b.setAttribute('aria-disabled',String(b.disabled));f.setAttribute('aria-disabled',String(f.disabled));}
 $('#page-back')?.addEventListener('click',()=>{if(_pagePos>0){_pageBackUsed=true;_pagePos--;_pageTravel=true;location.hash=_pageTrail[_pagePos];pageNavDraw()}});
 $('#page-forward')?.addEventListener('click',()=>{if(_pageBackUsed&&_pagePos<_pageTrail.length-1){_pagePos++;_pageTravel=true;location.hash=_pageTrail[_pagePos];pageNavDraw();if(_pagePos===_pageTrail.length-1)_pageBackUsed=false}});
 function rememberPage(){const h=location.hash||'#/accueil';if(_pageTravel){_pageTravel=false}else if(_pageTrail[_pagePos]!==h){_pageTrail=_pageTrail.slice(0,_pagePos+1);_pageTrail.push(h);_pagePos=_pageTrail.length-1;_pageBackUsed=false}pageNavDraw()}
