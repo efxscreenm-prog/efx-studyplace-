@@ -162,7 +162,7 @@ button:disabled,.btn:disabled{animation:none}
   EFX STUDYPLACE · Ambam, Sud-Cameroun · B.P. 01 Ambam<br>
   <a href="mailto:efxscreenm@gmail.com">efxscreenm@gmail.com</a> · 689054370 / 678166542 / 693020377<br>
   <a href="#/modalites">Modalités d’accès</a> · <a href="#/verification">Vérifier un document</a> · <a href="#/confidentialite">Conditions et confidentialité</a> · <a href="#/admin-login" class="adm-link" hidden>Espace administrateur</a>
-<div id="app-version" style="margin-top:1.2rem;padding-top:.6rem;border-top:1px solid var(--line);font-size:.75rem;opacity:.7">Version 3.3.0</div>
+<div id="app-version" style="margin-top:1.2rem;padding-top:.6rem;border-top:1px solid var(--line);font-size:.75rem;opacity:.7">Version 3.6.0</div>
 </footer>
 <button id="efx-fab" aria-label="Discuter avec EFX">💬 EFX</button>
 <div id="efx" role="dialog" aria-label="Assistant EFX"><div class="eh"><span>EFX, votre assistant</span><button id="ex2" aria-label="Fermer" style="background:none;border:0;color:inherit;font-size:1.2rem;cursor:pointer">✕</button></div><div id="em"></div><form id="ef"><input id="ei" placeholder="Posez votre question…" autocomplete="off" required><button class="btn sm">Envoyer</button></form></div>
@@ -1827,45 +1827,81 @@ async function removeProjectMember(projectId,uid){
 // ===== Extensions demandées : Gestion, paramètres, recherche Google et LIVE =====
 const GOOGLE_CSE_KEY=''; // Clé Google Programmable Search JSON API (à renseigner)
 const GOOGLE_CSE_CX='';  // ID du moteur de recherche Google Programmable Search
-async function geminiSearchAnswer(query){
+const botWantsLinks=query=>/(\b(lien|liens|source|sources|url|adresse du site|site officiel|reference|référence|où lire|ou lire|où trouver|ou trouver|consulter|ouvrir la page|donne.*lien|envoie.*lien)\b)/i.test(String(query||''));
+const botRemoveLinks=html=>String(html||'').replace(/<a\b[^>]*>([\s\S]*?)<\/a>/gi,'$1').replace(/<p class=\"small\">\s*(?:Source|Sources consultées|Résultats fournis)[\s\S]*?<\/p>/gi,'');
+function botMediaHtml(media){
+  if(!Array.isArray(media)||!media.length)return '';
+  return '<div class="bot-generated-media">'+media.map((m,i)=>{
+    const url=String(m.url||m.downloadUrl||'');if(!/^https:\/\//i.test(url)&&!/^data:(image|audio|video)\//i.test(url))return '';
+    const type=String(m.type||m.mimeType||'').toLowerCase(),name=esc(m.name||('media-efx-'+(i+1))),safeUrl=esc(url),downloadUrl=esc(m.downloadUrl||url);
+    let preview='';
+    if(type.includes('image')||/^data:image\//i.test(url))preview='<img src="'+safeUrl+'" alt="'+name+'" style="display:block;max-width:100%;height:auto;border-radius:12px;margin:.5rem 0">';
+    else if(type.includes('video'))preview='<video controls playsinline style="display:block;max-width:100%;border-radius:12px;margin:.5rem 0"><source src="'+safeUrl+'"></video>';
+    else if(type.includes('audio'))preview='<audio controls style="width:100%;margin:.5rem 0"><source src="'+safeUrl+'"></audio>';
+    else preview='<p class="small">'+name+'</p>';
+    return '<div class="card" style="margin:.6rem 0">'+preview+'<button type="button" class="btn sm bot-media-download" data-media-url="'+downloadUrl+'" data-media-name="'+name+'">⬇️ Télécharger</button></div>';
+  }).join('')+'</div>';
+}
+async function botDownloadMedia(url,name,button){
+  try{const r=await fetch(url);if(!r.ok)throw new Error('Téléchargement indisponible');const blob=await r.blob(),a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=name||'media-efx';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1500)}
+  catch(e){const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';a.download=name||'media-efx';a.click();toast('Si le téléchargement ne démarre pas, ouvre le média puis utilise Enregistrer.',1)}
+}
+function botFollowupHtml(query){
+  const q=String(query||'').trim(),topic=q.length>65?q.slice(0,62)+'…':q;
+  const suggestions=[`Peux-tu approfondir : ${topic} ?`,`Peux-tu me donner un exemple pratique sur ce sujet ?`,`Quelles sont les prochaines étapes à suivre ?`];
+  return '<div class="small" style="margin-top:.8rem"><b>Pour continuer :</b></div><div class="chips">'+suggestions.map(x=>'<button type="button" data-q="'+esc(x)+'">'+esc(x)+'</button>').join('')+'</div>';
+}
+const botWantsImage=query=>/\b(g[eé]n[eè]re|cr[eé]e|cr[eé]er|dessine|dessiner|fabrique|produis|produire|r[eé]alise|faire)\b.{0,70}\b(image|illustration|dessin|affiche|logo|visuel|photo)\b|\b(image|illustration|dessin|affiche|logo|visuel|photo)\b.{0,70}\b(g[eé]n[eè]re|cr[eé]e|dessine|fabrique|produis|r[eé]alise)\b/i.test(String(query||''));
+async function botGenerateImage(prompt){
+  if(!db?.functions?.invoke)return null;
+  const {data,error}=await db.functions.invoke('efx-image',{body:{prompt:String(prompt||'').trim()}});
+  if(error)throw error;
+  if(!data?.media?.length)throw new Error(data?.error||'Aucune image n’a été retournée.');
+  return '<p>'+esc(data.answer||'Voici l’image que tu as demandée.')+'</p>'+botMediaHtml(data.media);
+}
+async function geminiSearchAnswer(query,includeLinks=false){
   if(!db?.functions?.invoke)return null;
   try{
-    const {data,error}=await db.functions.invoke(CFG.chatFunction,{body:{question:query}});
+    const {data,error}=await db.functions.invoke(CFG.chatFunction,{body:{question:query,includeSources:!!includeLinks,requestMedia:false}});
     if(error||!data?.answer)return null;
     const sources=Array.isArray(data.sources)?data.sources:[];
-    return '<p>'+esc(data.answer).replace(/\n/g,'<br>')+'</p>'+(sources.length?'<div class="card"><b>Sources consultées</b>'+sources.map(x=>'<p><a target="_blank" rel="noopener" href="'+esc(x.url)+'">'+esc(x.title||x.url)+'</a></p>').join('')+'</div>':'')+'<p class="small">'+esc(data.provider||'Assistant EFX')+(data.searchUsed?' · Recherche Google utilisée':'')+'</p>';
+    return '<p>'+esc(data.answer).replace(/\n/g,'<br>')+'</p>'+botMediaHtml(data.media)+(includeLinks&&sources.length?'<div class="card"><b>Sources et liens</b>'+sources.map(x=>'<p><a target="_blank" rel="noopener" href="'+esc(x.url)+'">'+esc(x.title||x.url)+'</a></p>').join('')+'</div>':'');
   }catch(e){return null}
 }
-async function googleSearchAnswer(query){
+async function googleSearchAnswer(query,includeLinks=false){
   if(!GOOGLE_CSE_KEY||!GOOGLE_CSE_CX)return null;
   try{
     const url='https://www.googleapis.com/customsearch/v1?key='+encodeURIComponent(GOOGLE_CSE_KEY)+'&cx='+encodeURIComponent(GOOGLE_CSE_CX)+'&q='+encodeURIComponent(query)+'&num=5';
     const res=await fetch(url);if(!res.ok)throw new Error('Recherche Google indisponible ('+res.status+')');
     const data=await res.json(),items=data.items||[];
-    if(!items.length)return '<p>Aucun résultat Google pertinent trouvé.</p><a target="_blank" rel="noopener" href="'+gUrl(query)+'">Ouvrir les résultats Google</a>';
-    return '<b>Résultats de la recherche Google</b>'+items.map(x=>'<div class="card" style="padding:.65rem;margin:.45rem 0"><a target="_blank" rel="noopener" href="'+esc(x.link)+'"><b>'+esc(x.title)+'</b></a><p>'+esc(x.snippet||'')+'</p><span class="small">'+esc(x.displayLink||'')+'</span></div>').join('')+'<p class="small">Résultats fournis par Google Programmable Search.</p>';
+    if(!items.length)return '<p>Aucun résultat Google pertinent trouvé.</p>'+(includeLinks?'<a target="_blank" rel="noopener" href="'+gUrl(query)+'">Ouvrir les résultats Google</a>':'');
+    return items.slice(0,5).map(x=>'<div class="card" style="padding:.65rem;margin:.45rem 0"><b>'+esc(x.title)+'</b><p>'+esc(x.snippet||'')+'</p>'+(includeLinks?'<a target="_blank" rel="noopener" href="'+esc(x.link)+'">Consulter la source</a>':'')+'</div>').join('');
   }catch(e){return '<p>La recherche Google a échoué : '+esc(e.message)+'</p><a target="_blank" rel="noopener" href="'+gUrl(query)+'">Ouvrir Google</a>'}
 }
 const _askBase=ask;
 ask=async function(qs){
   const t=String(qs||'').trim();
   if(!t)return;
-  const n=nz(t),known=small(n)||calc(t)||conv(n)||dateq(n)||capital(n)||match(t);
-  if(known)return _askBase(t);
+  const n=nz(t),includeLinks=botWantsLinks(t),known=small(n)||calc(t)||conv(n)||dateq(n)||capital(n)||match(t);
+  if(known){await _askBase(t);const last=$('#em').lastElementChild;if(last&&last.classList.contains('b')){if(!includeLinks)last.innerHTML=botRemoveLinks(last.innerHTML);last.insertAdjacentHTML('beforeend',botFollowupHtml(t))}return}
   addMsg('u',esc(t));
-  const el=addMsg('b','Recherche sur Google…');
-  const result=await geminiSearchAnswer(t)||await googleSearchAnswer(t);
+  const el=addMsg('b','Je prépare une réponse…');
+  let result=null;
+  try{result=botWantsImage(t)?await botGenerateImage(t):await geminiSearchAnswer(t,includeLinks)||await googleSearchAnswer(t,includeLinks)}catch(err){result='<p>La génération de l’image a échoué : '+esc(err.message||'Erreur inconnue')+'. Vérifie que la fonction Supabase et la clé Gemini sont bien configurées.</p>'}
+  
   if(result){
-    el.innerHTML=result;
+    el.innerHTML=result+botFollowupHtml(t);
     if(db)db.from('chat_logs').insert({user_id:user?.id??null,question:t.slice(0,500),answer:el.innerText.slice(0,800),matched:true}).then(()=>{},()=>{});
   }else{
     const w=await wiki(t);
-    el.innerHTML=(w?'<b>'+esc(w.title)+'</b><p>'+esc(w.text)+'</p><p><a target="_blank" rel="noopener" href="'+esc(w.url)+'">Lire la source Wikipédia</a></p>':'')+
-      '<p>Pour obtenir les réponses avec recherche Google intégrée, déployez la fonction Supabase « efx-chat » et configurez le secret serveur GEMINI_API_KEY.</p>'+
-      '<a target="_blank" rel="noopener" href="'+gUrl(t)+'">Consulter Google</a>';
+    el.innerHTML=(w?'<b>'+esc(w.title)+'</b><p>'+esc(w.text)+'</p>':'')+
+      (includeLinks&&w?.url?'<p><a target="_blank" rel="noopener" href="'+esc(w.url)+'">Lire la source Wikipédia</a></p>':'')+
+      '<p>La recherche approfondie est momentanément indisponible. Réessayez un peu plus tard.</p>'+
+      (includeLinks?'<a target="_blank" rel="noopener" href="'+gUrl(t)+'">Consulter Google</a>':'')+botFollowupHtml(t);
   }
   $('#em').scrollTop=$('#em').scrollHeight;
 };
+$('#em').addEventListener('click',e=>{const b=e.target.closest('.bot-media-download');if(b){e.preventDefault();botDownloadMedia(b.dataset.mediaUrl,b.dataset.mediaName,b)}});
 
 // Les liens Gestion, Live et Paramètres ainsi que les icônes sont intégrés directement à nav().
 R.parametres=()=>{
