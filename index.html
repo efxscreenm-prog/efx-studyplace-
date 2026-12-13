@@ -30,7 +30,7 @@ header img{height:34px;width:34px;border-radius:50%;object-fit:cover}
 nav{display:flex;gap:.2rem;margin-left:auto;flex-wrap:wrap;min-width:0}
 nav a{color:#f6e9bd;text-decoration:none;padding:.4rem .7rem;border-radius:6px}
 nav a:hover,nav a.on{background:rgba(246,233,189,.18)}
-@media(max-width:820px){#burger{display:block}nav{display:none;position:absolute;top:100%;left:0;right:0;background:var(--hdr);flex-direction:column;padding:.5rem 1rem 1rem;max-height:calc(100vh - 64px);max-height:calc(100dvh - 64px);overflow-y:auto;overscroll-behavior:contain;z-index:1000}nav.open{display:flex}}
+@media(max-width:820px){#burger{display:block}nav{display:none;position:absolute;top:100%;left:0;right:0;background:var(--hdr);flex-direction:column;padding:.5rem 1rem 1rem;max-height:calc(100vh - 64px);max-height:calc(100dvh - 64px);overflow-y:auto;overscroll-behavior:contain;z-index:1000}nav.open{display:flex;flex-direction:column;align-items:stretch;gap:.5rem}nav.open>.nav-group,nav.open>a{width:100%;min-width:0}nav.open .nav-group-items{display:flex;flex-direction:column;align-items:stretch}}
 main{width:100%;max-width:none;margin:0;padding:clamp(.7rem,2vw,1.5rem) clamp(.65rem,2.2vw,1.5rem) 3rem}#app{min-width:0}img,video,iframe,canvas{max-width:100%}.card,.grid>*{min-width:0;overflow-wrap:anywhere}
 .hero{text-align:center;padding:2rem 1rem;border:2px solid var(--gold);border-radius:20px;background:linear-gradient(160deg,var(--soft),var(--card))}
 .hero img{width:120px;height:120px;border-radius:50%;object-fit:cover;border:3px solid var(--gold)}
@@ -109,7 +109,7 @@ legend{font:700 1.05rem Georgia,serif;padding:0 .4rem}
 #lvl .card{width:100%;max-width:none;margin:.8rem 0 0;border:2px solid var(--gold)}
 footer{text-align:center;padding:1.5rem 1rem;border-top:1px solid var(--line);font-size:.9rem}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-#nav a{display:flex;align-items:center;gap:.35rem}
+#nav{align-items:flex-start}#nav .nav-group{min-width:170px;position:relative}#nav .nav-group>summary{list-style:none;cursor:pointer;color:#f6e9bd;padding:.48rem .7rem;border:1px solid rgba(246,233,189,.24);border-radius:7px;display:flex;justify-content:space-between;gap:.7rem;font-weight:650}#nav .nav-group>summary::-webkit-details-marker{display:none}#nav .nav-group[open]>summary{background:rgba(246,233,189,.14)}#nav .nav-group-items{display:grid;gap:.15rem;padding:.25rem 0 .4rem}#nav .nav-group-items a{font-size:.94rem}#nav a{display:flex;align-items:center;gap:.35rem}
 #gpreview h4{margin:.9rem 0 .25rem;color:var(--gold-d)}
 #gpreview p{margin:.2rem 0;padding:.25rem .4rem;border-left:3px solid var(--line)}
 #live-create select[multiple]{min-height:7rem}
@@ -137,6 +137,39 @@ button:disabled,.btn:disabled{animation:none}
 #page-history .history-label{font-size:.82rem;color:var(--gold-d);font-weight:700;text-align:center}
 @media(max-width:820px){#page-history{position:relative;z-index:6}#page-history .history-arrow{min-width:104px;min-height:44px;padding:.45rem .65rem}main{padding-left:.65rem;padding-right:.65rem}}
 @media(max-width:380px){#page-history .history-arrow{min-width:92px;font-size:.84rem}#page-history .history-label{font-size:.72rem}}
+
+/* CORRECTION DEFINITIVE DU MENU MOBILE : liens en pleine largeur, texte séparé de l’icône */
+@media (max-width:820px){
+  #nav.open{display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;gap:8px!important;width:100%!important;min-width:0!important;padding:12px 14px 20px!important;}
+  #nav.open>a[data-nav-link],#nav.open>details.nav-group{display:block!important;flex:0 0 auto!important;width:100%!important;max-width:100%!important;min-width:0!important;grid-column:auto!important;}
+  #nav.open>details.nav-group{position:static!important;}
+  #nav.open>details.nav-group>summary{display:flex!important;align-items:center!important;justify-content:space-between!important;width:100%!important;min-height:54px!important;white-space:normal!important;overflow:visible!important;}
+  #nav.open .nav-group-items{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:4px!important;width:100%!important;min-width:0!important;padding:6px 0 10px!important;}
+  #nav.open .nav-group-items>a[data-nav-link]{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:10px!important;width:100%!important;max-width:100%!important;min-width:0!important;min-height:46px!important;padding:10px 12px!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;}
+  #nav.open .nav-link-icon{display:inline-flex!important;flex:0 0 26px!important;width:26px!important;min-width:26px!important;align-items:center!important;justify-content:center!important;white-space:nowrap!important;}
+  #nav.open .nav-link-text{display:block!important;flex:1 1 auto!important;width:auto!important;min-width:0!important;max-width:none!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere!important;word-break:normal!important;}
+  #nav.open>a:not([data-nav-link]){display:block!important;width:100%!important;}
+}
+@media(min-width:821px){#nav .nav-link-icon{flex:none}#nav .nav-link-text{min-width:0}}
+
+/* EFX MENU LABEL FIX: icon and full label are explicit elements, not anonymous flex text nodes. */
+#nav .nav-group-items{list-style:none!important;}
+#nav .nav-group-items>a[data-nav-link]{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:10px!important;box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:100%!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;}
+#nav .nav-group-items>a[data-nav-link] .nav-link-icon{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 28px!important;width:28px!important;min-width:28px!important;white-space:nowrap!important;}
+#nav .nav-group-items>a[data-nav-link] .nav-link-text{display:block!important;flex:1 1 auto!important;min-width:0!important;width:auto!important;max-width:none!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere!important;word-break:normal!important;line-height:1.45!important;}
+#nav .nav-group-items>a[data-nav-link]::marker{content:none!important;}
+/* EFX NAVIGATION FINAL OVERRIDE: avoid flex-shrinking nested label spans on mobile WebViews */
+#nav .nav-group{display:block;min-width:0;width:100%;}
+#nav .nav-group-items{display:flex;flex-direction:column;align-items:stretch;width:100%;min-width:0;}
+#nav .nav-group-items>a[data-nav-link]{display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;padding:12px 14px;color:#f6e9bd;text-decoration:none;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word;word-break:normal;line-height:1.45;}
+#nav .nav-group-items>a[data-nav-link]::marker{content:"";}
+#nav .nav-group>summary{display:flex;align-items:center;justify-content:space-between;width:100%;min-width:0;white-space:normal;}
+@media(max-width:820px){
+  #nav.open{display:flex!important;flex-direction:column!important;align-items:stretch!important;width:100%!important;max-width:100vw!important;gap:8px!important;}
+  #nav.open .nav-group,#nav.open .nav-group-items,#nav.open .nav-group-items>a[data-nav-link]{display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;}
+  #nav.open .nav-group-items>a[data-nav-link]{padding:12px 14px!important;min-height:44px!important;white-space:normal!important;overflow:visible!important;overflow-wrap:break-word!important;}
+  #nav.open .nav-group>summary{display:flex!important;width:100%!important;min-height:54px!important;}
+}
 </style>
 </head>
 <body>
@@ -162,7 +195,7 @@ button:disabled,.btn:disabled{animation:none}
   EFX STUDYPLACE · Ambam, Sud-Cameroun · B.P. 01 Ambam<br>
   <a href="mailto:efxscreenm@gmail.com">efxscreenm@gmail.com</a> · 689054370 / 678166542 / 693020377<br>
   <a href="#/modalites">Modalités d’accès</a> · <a href="#/verification">Vérifier un document</a> · <a href="#/confidentialite">Conditions et confidentialité</a> · <a href="#/admin-login" class="adm-link" hidden>Espace administrateur</a>
-<div id="app-version" style="margin-top:1.2rem;padding-top:.6rem;border-top:1px solid var(--line);font-size:.75rem;opacity:.7">Version 3.6.0</div>
+<div id="app-version" style="margin-top:1.2rem;padding-top:.6rem;border-top:1px solid var(--line);font-size:.75rem;opacity:.7">Version 3.3.0</div>
 </footer>
 <button id="efx-fab" aria-label="Discuter avec EFX">💬 EFX</button>
 <div id="efx" role="dialog" aria-label="Assistant EFX"><div class="eh"><span>EFX, votre assistant</span><button id="ex2" aria-label="Fermer" style="background:none;border:0;color:inherit;font-size:1.2rem;cursor:pointer">✕</button></div><div id="em"></div><form id="ef"><input id="ei" placeholder="Posez votre question…" autocomplete="off" required><button class="btn sm">Envoyer</button></form></div>
@@ -267,19 +300,28 @@ function nav(){
   if(admin)L.push(['admin','Tableau de bord'],['portfolio','Portfolio']);
   L.push(['cours','Cours'],['formations','Formations'],['groupes','Groupes'],['culture','Culture'],['services','Produits et services'],['etablissements','Établissements'],['projets','Projets'],['gestion','Agenda'],['live','Live'],['parametres','Paramètres'],['abonnement','Abonnement'],['candidature','Candidature'],['recherche','Rechercher'],['apropos','À propos'],['contact','Contact']);
   if(_rep||admin||profile?.statut==='enseignant')L.splice(4,0,['repetition','Cours de répétition']);
-  if(profile?.statut==='enseignant'){L.push(['enseignant','Espace enseignant'],['postuler-enseignement','Postuler à une formation / répétition']);}if(admin)L.push(['inbox-enseignants','Inbox enseignants']);
+  if(profile?.statut==='enseignant'){L.push(['enseignant','Espace enseignant'],['postuler-enseignement','Postuler à une formation / répétition']);}
+  if(admin)L.push(['inbox-enseignants','Inbox enseignants']);
   if(_prizes.length)L.push(['primes','Mes primes']);
   if(user&&(sub||admin)&&!isApp())L.push(['application','Télécharger l’application']);
   {const pi=L.findIndex(x=>x[0]==='projets');if(user&&!admin&&profile&&profile.statut!=='enseignant'&&pi>=0)L.splice(pi+1,0,['reseau','Assimilés'])}
-  if(user&&(profile?.statut==='etablissement'||profile?.is_establishment_manager))L.push(['gestion-etablissement','Mon établissement']);if(user)L.push(['compte','Mon compte']);else L.push(['connexion','Se connecter'],['inscription','Créer un compte']);
+  if(user&&(profile?.statut==='etablissement'||profile?.is_establishment_manager))L.push(['gestion-etablissement','Mon établissement']);
+  if(user)L.push(['compte','Mon compte']);else L.push(['connexion','Se connecter'],['inscription','Créer un compte']);
   document.querySelectorAll('.adm-link').forEach(a=>a.hidden=!devAdmin());
-  if(isPupil())L=L.filter(x=>x[0]!=='cours');if(profile?.statut==='etablissement'&&profile?.statut!=='enseignant')L=L.filter(x=>['accueil','etablissements','live','groupes','abonnement','apropos','contact','parametres','gestion-etablissement','compte','connexion'].includes(x[0]));
+  if(isPupil())L=L.filter(x=>x[0]!=='cours');
+  if(profile?.statut==='etablissement'&&profile?.statut!=='enseignant')L=L.filter(x=>['accueil','etablissements','live','groupes','abonnement','apropos','contact','parametres','gestion-etablissement','compte','connexion'].includes(x[0]));
   const cur=(location.hash.slice(2)||'accueil').split('/')[0];
-  const navIcons={accueil:'⌂',admin:'📊',portfolio:'🖼️',cours:'📚',formations:'🎓',culture:'🌍',services:'🛠️',etablissements:'🏫',projets:'🧩',gestion:'🗓️',live:'🔴',abonnement:'💳',candidature:'📝',recherche:'🔎',apropos:'ℹ️',contact:'✉️',parametres:'⚙️',repetition:'📖',enseignant:'👨‍🏫',primes:'🎁',application:'📲',groupes:'💬', 'gestion-etablissement':'🏫',reseau:'👥',compte:'👤',connexion:'🔐',inscription:'➕'};
-  $('#nav').innerHTML=L.map(([h,t])=>`<a href="#/${h}" class="${h===cur?'on':''}">${navIcons[h]||'•'} ${t}</a>`).join('')+`<a href="#" data-notr onclick="setLang('${LANG==='en'?'fr':'en'}');return false">🌐 ${LANG==='en'?'Français':'English'}</a>`;
+  const navIcons={accueil:'⌂',admin:'📊',portfolio:'🖼️',cours:'📚',formations:'🎓',culture:'🌍',services:'🛠️',etablissements:'🏫',projets:'🧩',gestion:'🗓️',live:'🔴',abonnement:'💳',candidature:'📝',recherche:'🔎',apropos:'ℹ️',contact:'✉️',parametres:'⚙️',repetition:'📖',enseignant:'👨‍🏫',primes:'🎁',application:'📲',groupes:'💬','gestion-etablissement':'🏫',reseau:'👥',compte:'👤',connexion:'🔐',inscription:'➕','postuler-enseignement':'🧑‍🏫','inbox-enseignants':'📥'};
+  const available=new Map(L);
+  const groups=[['Apprentissage',['cours','repetition','formations','culture']],['Communauté et direct',['groupes','live']],['Projets et organisation',['projets','reseau','gestion']],['Services et établissements',['services','etablissements','gestion-etablissement','candidature','primes','abonnement','application']],['Compte et préférences',['compte','connexion','inscription','parametres']],['Informations et recherche',['recherche','apropos','contact']],['Administration et enseignement',['admin','portfolio','enseignant','postuler-enseignement','inbox-enseignants']]];
+  const used=new Set(['accueil']);
+  const link=([h,t])=>`<a href="#/${h}" class="${h===cur?'on':''}" data-nav-link aria-label="${t}" style="display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:10px!important;width:100%!important;min-width:0!important;white-space:normal!important;"><span class="nav-link-icon" aria-hidden="true">${navIcons[h]||''}</span><span class="nav-link-text">${t}</span></a>`;
+  const sections=groups.map(([title,keys])=>{const items=keys.filter(k=>available.has(k)).map(k=>{used.add(k);return link(available.get(k))});return items.length?`<details class="nav-group" ${keys.includes(cur)?'open':''}><summary>${title}<span aria-hidden="true">⌄</span></summary><div class="nav-group-items">${items.join('')}</div></details>`:''}).join('');
+  const extras=L.filter(([h])=>!used.has(h)).map(link).join('');
+  $('#nav').innerHTML=link(available.get('accueil'))+sections+extras+`<a href="#" data-notr onclick="setLang('${LANG==='en'?'fr':'en'}');return false">🌐 ${LANG==='en'?'Français':'English'}</a>`;
   drawMe();drawLvl();drawBell();
 }
-$('#burger').onclick=()=>$('#nav').classList.toggle('open');
+$('#burger').onclick=()=>$('#nav').classList.toggle('open');$('#nav').addEventListener('click',e=>{if(e.target.closest('a[data-nav-link]'))$('#nav').classList.remove('open')});
 function route(){
   const[p,a]=(location.hash.slice(2)||'accueil').split('/');
   $('#nav').classList.remove('open');nav();
@@ -1833,13 +1875,13 @@ function botMediaHtml(media){
   if(!Array.isArray(media)||!media.length)return '';
   return '<div class="bot-generated-media">'+media.map((m,i)=>{
     const url=String(m.url||m.downloadUrl||'');if(!/^https:\/\//i.test(url)&&!/^data:(image|audio|video)\//i.test(url))return '';
-    const type=String(m.type||m.mimeType||'').toLowerCase(),name=esc(m.name||('media-efx-'+(i+1))),safeUrl=esc(url),downloadUrl=esc(m.downloadUrl||url);
+    const type=String(m.type||m.mimeType||'').toLowerCase(),name=esc(m.name||('media-efx-'+(i+1))),safeUrl=esc(url);
     let preview='';
     if(type.includes('image')||/^data:image\//i.test(url))preview='<img src="'+safeUrl+'" alt="'+name+'" style="display:block;max-width:100%;height:auto;border-radius:12px;margin:.5rem 0">';
     else if(type.includes('video'))preview='<video controls playsinline style="display:block;max-width:100%;border-radius:12px;margin:.5rem 0"><source src="'+safeUrl+'"></video>';
     else if(type.includes('audio'))preview='<audio controls style="width:100%;margin:.5rem 0"><source src="'+safeUrl+'"></audio>';
     else preview='<p class="small">'+name+'</p>';
-    return '<div class="card" style="margin:.6rem 0">'+preview+'<button type="button" class="btn sm bot-media-download" data-media-url="'+downloadUrl+'" data-media-name="'+name+'">⬇️ Télécharger</button></div>';
+    return '<div class="card" style="margin:.6rem 0">'+preview+'<button type="button" class="btn sm bot-media-download" data-media-url="'+safeUrl+'" data-media-name="'+name+'">⬇️ Télécharger</button></div>';
   }).join('')+'</div>';
 }
 async function botDownloadMedia(url,name,button){
@@ -1851,18 +1893,10 @@ function botFollowupHtml(query){
   const suggestions=[`Peux-tu approfondir : ${topic} ?`,`Peux-tu me donner un exemple pratique sur ce sujet ?`,`Quelles sont les prochaines étapes à suivre ?`];
   return '<div class="small" style="margin-top:.8rem"><b>Pour continuer :</b></div><div class="chips">'+suggestions.map(x=>'<button type="button" data-q="'+esc(x)+'">'+esc(x)+'</button>').join('')+'</div>';
 }
-const botWantsImage=query=>/\b(g[eé]n[eè]re|cr[eé]e|cr[eé]er|dessine|dessiner|fabrique|produis|produire|r[eé]alise|faire)\b.{0,70}\b(image|illustration|dessin|affiche|logo|visuel|photo)\b|\b(image|illustration|dessin|affiche|logo|visuel|photo)\b.{0,70}\b(g[eé]n[eè]re|cr[eé]e|dessine|fabrique|produis|r[eé]alise)\b/i.test(String(query||''));
-async function botGenerateImage(prompt){
-  if(!db?.functions?.invoke)return null;
-  const {data,error}=await db.functions.invoke('efx-image',{body:{prompt:String(prompt||'').trim()}});
-  if(error)throw error;
-  if(!data?.media?.length)throw new Error(data?.error||'Aucune image n’a été retournée.');
-  return '<p>'+esc(data.answer||'Voici l’image que tu as demandée.')+'</p>'+botMediaHtml(data.media);
-}
 async function geminiSearchAnswer(query,includeLinks=false){
   if(!db?.functions?.invoke)return null;
   try{
-    const {data,error}=await db.functions.invoke(CFG.chatFunction,{body:{question:query,includeSources:!!includeLinks,requestMedia:false}});
+    const {data,error}=await db.functions.invoke(CFG.chatFunction,{body:{question:query,includeSources:!!includeLinks,requestMedia:/\b(image|illustration|dessin|schéma|schema|photo|visuel)\b/i.test(query)}});
     if(error||!data?.answer)return null;
     const sources=Array.isArray(data.sources)?data.sources:[];
     return '<p>'+esc(data.answer).replace(/\n/g,'<br>')+'</p>'+botMediaHtml(data.media)+(includeLinks&&sources.length?'<div class="card"><b>Sources et liens</b>'+sources.map(x=>'<p><a target="_blank" rel="noopener" href="'+esc(x.url)+'">'+esc(x.title||x.url)+'</a></p>').join('')+'</div>':'');
@@ -1886,9 +1920,7 @@ ask=async function(qs){
   if(known){await _askBase(t);const last=$('#em').lastElementChild;if(last&&last.classList.contains('b')){if(!includeLinks)last.innerHTML=botRemoveLinks(last.innerHTML);last.insertAdjacentHTML('beforeend',botFollowupHtml(t))}return}
   addMsg('u',esc(t));
   const el=addMsg('b','Je prépare une réponse…');
-  let result=null;
-  try{result=botWantsImage(t)?await botGenerateImage(t):await geminiSearchAnswer(t,includeLinks)||await googleSearchAnswer(t,includeLinks)}catch(err){result='<p>La génération de l’image a échoué : '+esc(err.message||'Erreur inconnue')+'. Vérifie que la fonction Supabase et la clé Gemini sont bien configurées.</p>'}
-  
+  const result=await geminiSearchAnswer(t,includeLinks)||await googleSearchAnswer(t,includeLinks);
   if(result){
     el.innerHTML=result+botFollowupHtml(t);
     if(db)db.from('chat_logs').insert({user_id:user?.id??null,question:t.slice(0,500),answer:el.innerText.slice(0,800),matched:true}).then(()=>{},()=>{});
