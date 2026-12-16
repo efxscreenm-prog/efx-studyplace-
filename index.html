@@ -266,8 +266,8 @@ button:disabled,.btn:disabled{animation:none}
 <footer>
   EFX STUDYPLACE · Ambam, Sud-Cameroun; B.P: Ambam<br>
   <a href="mailto:efxscreenm@gmail.com">efxscreenm@gmail.com</a> · 689054370 / 678166542 / 693020377<br>
-  <a href="#/modalites">Modalités d’accès</a> · <a href="#/verification">Vérifier un document</a> · <a href="#/confidentialite">Conditions et confidentialité</a> · <a href="#/admin-login" class="adm-link" hidden>Espace administrateur</a>
-<div id="app-version" style="margin-top:1.2rem;padding-top:.6rem;border-top:1px solid var(--line);font-size:.75rem;opacity:.7">Version 3.3.0</div>
+  <a href="#/modalites">Modalités d’accès</a> · <a href="#/cahier">Cahier des charges</a> · <a href="#/verification">Vérifier un document</a> · <a href="#/confidentialite">Conditions et confidentialité</a> · <a href="#/admin-login" class="adm-link" hidden>Espace administrateur</a>
+<div id="app-version" style="margin-top:1.2rem;padding-top:.6rem;border-top:1px solid var(--line);font-size:.75rem;opacity:.7">Version 4.1.0</div>
 </footer>
 <button id="efx-fab" aria-label="Discuter avec EFX">💬 EFX</button>
 <div id="efx" role="dialog" aria-label="Assistant EFX"><div class="eh"><span>EFX, votre assistant</span><button id="ex2" aria-label="Fermer" style="background:none;border:0;color:inherit;font-size:1.2rem;cursor:pointer">✕</button></div><div id="em"></div><form id="ef"><input id="ei" placeholder="Posez votre question…" autocomplete="off" required><button class="btn sm">Envoyer</button></form></div>
@@ -313,9 +313,14 @@ function tr(str){
 
 const PLANS=[{id:'mensuel',label:'Mensuel',price:3000},{id:'trimestriel',label:'Trimestriel',price:8500},{id:'semestriel',label:'Semestriel',price:17000},{id:'annuel',label:'Annuel',price:34000}];
 const PLANS_ELEVE=[{id:'eleve-mensuel',label:'Mensuel',price:1000},{id:'eleve-trimestriel',label:'Trimestriel',price:2500},{id:'eleve-semestriel',label:'Semestriel',price:5000},{id:'eleve-annuel',label:'Annuel',price:11000}];
-const ALLPLANS=[...PLANS,...PLANS_ELEVE];
+const PLANS_ENS=[{id:'ens-mensuel',label:'Mensuel',price:3000},{id:'ens-trimestriel',label:'Trimestriel',price:8500},{id:'ens-semestriel',label:'Semestriel',price:17000},{id:'ens-annuel',label:'Annuel',price:34000}];
+const PLANS_ETAB=[{id:'etab-mensuel',label:'Mensuel',price:3000},{id:'etab-trimestriel',label:'Trimestriel',price:8500},{id:'etab-semestriel',label:'Semestriel',price:17000},{id:'etab-annuel',label:'Annuel',price:34000}];
+[PLANS,PLANS_ELEVE,PLANS_ENS,PLANS_ETAB].forEach(a=>a.forEach((p,i)=>p.months=[1,3,6,12][i]));
+const ALLPLANS=[...PLANS,...PLANS_ELEVE,...PLANS_ENS,...PLANS_ETAB];
+const AUDL=p=>/^eleve-/.test(p.id)?'Élève':/^ens-/.test(p.id)?'Enseignant':/^etab-/.test(p.id)?'Établissement':'Étudiant';
+const EFX_PUBLIC=new Set(['accueil','connexion','inscription','confidentialite','nouveau-mot-de-passe','admin-login','verification','contact','modalites','cahier']);
 const isPupil=()=>profile?.statut==='eleve'&&!admin;
-const myPlans=()=>profile?.statut==='eleve'?PLANS_ELEVE:PLANS;
+const myPlans=()=>profile?.statut==='eleve'?PLANS_ELEVE:profile?.statut==='enseignant'?PLANS_ENS:(profile?.statut==='etablissement'||profile?.is_establishment_manager)?PLANS_ETAB:PLANS;
 const PSEUDO='eleves.efxstudyplace.com';
 const CLASSES={lycee:['6e','5e','4e','3e','2nde','1ère','Terminale'],primaire:['SIL','CP','CE1','CE2','CM1','CM2']};
 const digits=t=>String(t||'').replace(/\D/g,'').replace(/^237(?=\d{9}$)/,'');
@@ -370,7 +375,7 @@ const R={};
 function nav(){
   let L=[['accueil','Accueil']];
   if(admin)L.push(['admin','Tableau de bord'],['portfolio','Portfolio']);
-  L.push(['cours','Cours'],['formations','Formations'],['groupes','Groupes'],['culture','Culture'],['services','Produits et services'],['etablissements','Établissements'],['projets','Projets'],['gestion','Agenda'],['live','Live'],['parametres','Paramètres'],['abonnement','Abonnement'],['candidature','Candidature'],['recherche','Rechercher'],['apropos','À propos'],['contact','Contact']);
+  L.push(['cours','Cours'],['formations','Formations'],['groupes','Groupes'],['culture','Culture'],['services','Produits et services'],['etablissements','Établissements'],['projets','Projets'],['gestion','Agenda'],['live','Live'],['parametres','Paramètres'],['abonnement','Abonnement'],['candidature','Candidature'],['recherche','Rechercher'],['apropos','À propos'],['cahier','Cahier des charges'],['contact','Contact']);
   if(_rep||admin||profile?.statut==='enseignant')L.splice(4,0,['repetition','Cours de répétition']);
   if(profile?.statut==='enseignant'){L.push(['enseignant','Espace enseignant'],['postuler-enseignement','Postuler à une formation / répétition']);}
   if(admin)L.push(['inbox-enseignants','Inbox enseignants']);
@@ -381,9 +386,9 @@ function nav(){
   if(user)L.push(['compte','Mon compte']);else L.push(['connexion','Se connecter'],['inscription','Créer un compte']);
   document.querySelectorAll('.adm-link').forEach(a=>a.hidden=!devAdmin());
   if(isPupil())L=L.filter(x=>x[0]!=='cours');
-  if(profile?.statut==='etablissement'&&profile?.statut!=='enseignant')L=L.filter(x=>['accueil','etablissements','live','groupes','abonnement','apropos','contact','parametres','gestion-etablissement','compte','connexion'].includes(x[0]));
+  if(profile?.statut==='etablissement'&&profile?.statut!=='enseignant')L=L.filter(x=>['accueil','etablissements','live','groupes','abonnement','apropos','cahier','contact','parametres','gestion-etablissement','compte','connexion'].includes(x[0]));
   const cur=(location.hash.slice(2)||'accueil').split('/')[0];
-  const navIcons={accueil:'⌂',admin:'📊',portfolio:'🖼️',cours:'📚',formations:'🎓',culture:'🌍',services:'🛠️',etablissements:'🏫',projets:'🧩',gestion:'🗓️',live:'🔴',abonnement:'💳',candidature:'📝',recherche:'🔎',apropos:'ℹ️',contact:'✉️',parametres:'⚙️',repetition:'📖',enseignant:'👨‍🏫',primes:'🎁',application:'📲',groupes:'💬','gestion-etablissement':'🏫',reseau:'👥',compte:'👤',connexion:'🔐',inscription:'➕','postuler-enseignement':'🧑‍🏫','inbox-enseignants':'📥'};
+  const navIcons={accueil:'⌂',admin:'📊',portfolio:'🖼️',cours:'📚',formations:'🎓',culture:'🌍',services:'🛠️',etablissements:'🏫',projets:'🧩',gestion:'🗓️',live:'🔴',abonnement:'💳',candidature:'📝',recherche:'🔎',apropos:'ℹ️',contact:'✉️',parametres:'⚙️',repetition:'📖',enseignant:'👨‍🏫',primes:'🎁',application:'📲',groupes:'💬','gestion-etablissement':'🏫',reseau:'👥',compte:'👤',connexion:'🔐',inscription:'➕','postuler-enseignement':'🧑‍🏫','inbox-enseignants':'📥',cahier:'📑'};
   const link=([h,t])=>`<a href="#/${h}" class="${h===cur?'on':''}" data-nav-link><span aria-hidden="true" class="nav-link-icon">${navIcons[h]||'•'}</span><span class="nav-link-text">${t}</span></a>`;
   $('#nav').innerHTML=L.map(link).join('')+`<a href="#" data-notr onclick="setLang('${LANG==='en'?'fr':'en'}');return false"><span aria-hidden="true" class="nav-link-icon">🌐</span><span class="nav-link-text">${LANG==='en'?'Français':'English'}</span></a>`;
   drawMe();drawLvl();drawBell();
@@ -415,6 +420,7 @@ function route(){
   const[p,a]=(location.hash.slice(2)||'accueil').split('/');
   $('#nav').classList.remove('open');nav();
   if(p==='cours'&&isPupil()){set('<div class="card narrow"><h2>Cours</h2><p>La page Cours est réservée aux étudiants. Retrouvez vos contenus dans <a href="#/culture">Culture</a>, <a href="#/services">Produits et services</a> et <a href="#/candidature">Candidature</a> (cours de répétition de votre classe).</p></div>');scrollTo(0,0);return}
+  if(db&&!user&&!EFX_PUBLIC.has(p)){set('<div class="card narrow" style="text-align:center"><h2>Contenu réservé</h2><p>Inscrivez-vous ou connectez-vous pour accéder à cette rubrique.</p><div class="row" style="justify-content:center"><a class="btn" href="#/inscription">Créer mon compte</a><a class="btn alt" href="#/connexion">Se connecter</a></div></div>');scrollTo(0,0);return}
   (R[p]||R.accueil)(a);scrollTo(0,0);concoursUi();
 }
 const yrStart=y=>+String(y||'').slice(0,4);
@@ -698,7 +704,7 @@ R.candidature=async(tab='concours')=>{
 
 R.modalites=()=>set(`<h2>Modalités d’accès aux produits et services EFX</h2>
 <div class="card"><h3>Accéder aux cours premium</h3><ol><li>Créez votre compte puis connectez-vous.</li><li>Choisissez une formule d’abonnement.</li><li>Envoyez le montant par MTN Mobile Money (${CFG.mtn}) ou Orange Money (${CFG.om}).</li><li>Saisissez la référence reçue par SMS sur la page Abonnement.</li><li>L’administrateur vérifie le paiement et active votre accès jusqu’à la date de fin de la formule.</li></ol></div>
-<div class="tw"><table><tr><th>Formule</th><th>Durée</th><th>Prix</th></tr>${ALLPLANS.map((p,i)=>`<tr><td>${i<4?'Étudiant':'Élève'} · ${p.label}</td><td>${[1,3,6,12][i%4]} mois</td><td>${fmt(p.price)}</td></tr>`).join('')}</table></div>
+<div class="tw"><table><tr><th>Formule</th><th>Durée</th><th>Prix</th></tr>${ALLPLANS.map((p,i)=>`<tr><td>${AUDL(p)} · ${p.label}</td><td>${p.months||[1,3,6,12][i%4]} mois</td><td>${fmt(p.price)}</td></tr>`).join('')}</table></div>
 <div id="mc" class="card" style="margin-top:1rem"><h3>Concours de l’ESTLC</h3><p>Remplissez le <a href="#/candidature/concours">formulaire de candidature</a>, versez les droits d’inscription (20 000 FCFA en 1re année, 25 000 FCFA en 3e année) puis déposez votre dossier physique au centre de dépôt choisi. La liste des pièces à fournir figure à la fin du formulaire.</p></div>
 <div class="card"><h3>Cours de répétition</h3><p>Remplissez le <a href="#/candidature/repetition">formulaire de demande</a> avec votre CNI et votre portrait. Nous vous contactons pour fixer le lieu, l’horaire et le tarif.</p></div>`);
 
@@ -1144,18 +1150,18 @@ async function decideApp(id,st){
 const guess=n=>{if(/youtu\.?be|vimeo\./i.test(String(n)))return 'video';const e=(String(n).split('?')[0].split('.').pop()||'').toLowerCase();
   return /^(pdf)$/.test(e)?'pdf':/^(docx?|odt|rtf|txt)$/.test(e)?'word':/^(xlsx?|xlsm|csv|ods)$/.test(e)?'excel':/^(pptx?|odp|ppsx)$/.test(e)?'powerpoint':/^(mp3|wav|m4a|aac|ogg|opus|flac)$/.test(e)?'audio':/^(mp4|webm|mov|mkv|avi)$/.test(e)?'video':/^(jpe?g|png|gif|webp|svg|avif)$/.test(e)?'image':'autre'};
 async function del(t,id){if(!confirm('Supprimer définitivement cet élément ?'))return;const{error}=await db.from(t).delete().eq('id',id);error?toast(error.message,1):route()}
-async function payAct(id,ok_){const r=ok_?await db.rpc('approve_payment',{pid:id}):await db.from('payments').update({status:'rejected'}).eq('id',id);r.error?toast(r.error.message,1):(toast(ok_?'Abonnement activé':'Paiement rejeté'),route())}
+async function payAct(id,ok_){let fn='approve_payment';if(ok_){const pp=(await q(db.from('payments').select('plan_id').eq('id',id)))[0];if(pp&&/^(ens|etab)-/.test(pp.plan_id))fn='approve_payment_v4'}const r=ok_?await db.rpc(fn,{pid:id}):await db.from('payments').update({status:'rejected'}).eq('id',id);r.error?toast(r.error.message,1):(toast(ok_?'Abonnement activé':'Paiement rejeté'),route())}
 function csv(rows){const k=[...new Set(rows.flatMap(r=>Object.keys(r)))];const c=v=>`"${String(v??'').replace(/"/g,'""')}"`;
   const b=new Blob(['\ufeff'+[k.map(c).join(';'),...rows.map(r=>k.map(x=>c(r[x])).join(';'))].join('\n')],{type:'text/csv'});
   const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='candidatures.csv';a.click()}
 R.admin=async(tab='contenus')=>{
   if(need())return;
   if(!admin)return set('<div class="card narrow"><h2>Accès réservé</h2><p>Cette page est réservée à l’administrateur.</p></div>');
-  const T=[['contenus','Contenus'],['messages','Messages'],['etablissements','Établissements'],['reglages','Réglages'],['tarifs','Tarifs répétition'],['commandes','Commandes'],['contacts','Contacts'],['formations','Formations'],['enseignants','Enseignants'],['primes','Primes'],['attestations','Attestations'],['cours','Ajouter un cours'],['catalogue','Catalogue'],['accueil','Accueil'],['services','Services'],['import','Importer les cours'],['paiements','Paiements'],['abonnes','Abonnés'],['admins','Administrateurs'],['utilisateurs','Utilisateurs'],['niveaux','Passages de niveau'],['formulaires','Formulaires'],['projets','Projets'],['chatbot','Chatbot'],['candidatures','Candidatures']];
-  const GROUPS=[['Contenus et accueil',['contenus','accueil','services','cours','catalogue','import','etablissements']],['Utilisateurs',['utilisateurs','admins','enseignants','niveaux']],['Paiements et demandes',['paiements','abonnes','candidatures','commandes','formulaires','attestations','primes','tarifs']],['Formations et projets',['formations','projets']],['Communication',['messages','chatbot','contacts']],['Réglages',['reglages']]];
+  const T=[['contenus','Contenus'],['messages','Messages'],['etablissements','Établissements'],['reglages','Réglages'],['tarifs','Tarifs répétition'],['commandes','Commandes'],['contacts','Contacts'],['formations','Formations'],['enseignants','Enseignants'],['primes','Primes'],['attestations','Attestations'],['cours','Ajouter un cours'],['catalogue','Catalogue'],['accueil','Accueil'],['services','Services'],['import','Importer les cours'],['paiements','Paiements'],['abonnes','Abonnés'],['admins','Administrateurs'],['utilisateurs','Utilisateurs'],['niveaux','Passages de niveau'],['formulaires','Formulaires'],['projets','Projets'],['chatbot','Chatbot'],['candidatures','Candidatures'],['tarifs-ab','Tarifs d’abonnement'],['paie','Paie et primes'],['evaluer','Évaluations'],['espaces','Espaces de répétition']];
+  const GROUPS=[['Contenus et accueil',['contenus','accueil','services','cours','catalogue','import','etablissements']],['Utilisateurs',['utilisateurs','admins','enseignants','niveaux','evaluer','paie']],['Paiements et demandes',['paiements','abonnes','candidatures','commandes','formulaires','attestations','primes','tarifs','tarifs-ab']],['Formations et projets',['formations','espaces','projets']],['Communication',['messages','chatbot','contacts']],['Réglages',['reglages']]];
   const used=new Set(GROUPS.flatMap(g=>g[1])),other=T.map(x=>x[0]).filter(k=>!used.has(k)),lab=k=>(T.find(x=>x[0]===k)||[k,k])[1];
   if(other.length)GROUPS.push(['Autres',other]);
-  const adminIcons={contenus:'📚',messages:'✉️',etablissements:'🏫',reglages:'⚙️',tarifs:'💰',commandes:'🛒',contacts:'📨',formations:'🎓',enseignants:'👨‍🏫',primes:'🎁',attestations:'📜',cours:'➕',catalogue:'🗂️',accueil:'🏠',services:'🛠️',import:'📥',paiements:'💳',abonnes:'👥',admins:'🛡️',utilisateurs:'👤',niveaux:'📈',formulaires:'📝',projets:'🧩',chatbot:'🤖',candidatures:'📋'};
+  const adminIcons={contenus:'📚',messages:'✉️',etablissements:'🏫',reglages:'⚙️',tarifs:'💰',commandes:'🛒',contacts:'📨',formations:'🎓',enseignants:'👨‍🏫',primes:'🎁',attestations:'📜',cours:'➕',catalogue:'🗂️',accueil:'🏠',services:'🛠️',import:'📥',paiements:'💳',abonnes:'👥',admins:'🛡️',utilisateurs:'👤',niveaux:'📈',formulaires:'📝',projets:'🧩',chatbot:'🤖',candidatures:'📋','tarifs-ab':'💳',paie:'💶',evaluer:'⭐',espaces:'🗂️'};
   const head=`<h2>Tableau de bord</h2><div class="adm-bar"><button class="btn" id="am-t" type="button" aria-expanded="false" onclick="const m=document.getElementById('am-m');m.hidden=!m.hidden;this.setAttribute('aria-expanded',String(!m.hidden))">☰ ${adminIcons[tab]||'📌'} ${esc(lab(tab))}</button></div><div id="am-m" class="adm-menu" hidden>${GROUPS.map(([g,ks])=>`<div class="adm-g"><b>${g}</b>${ks.filter(k=>T.some(x=>x[0]===k)).map(k=>`<a class="${k===tab?'on':''}" href="#/admin/${k}">${adminIcons[k]||'•'} ${lab(k)}</a>`).join('')}</div>`).join('')}</div>`;
   const dbtn=t=>x=>`<button class="btn sm danger" onclick="del('${t}',${x.id})">Supprimer</button>`;
   if(tab==='contenus'){
@@ -1743,16 +1749,16 @@ async function pdfCursa(doc,kind,o){
   doc.setFontSize(6.8);doc.setTextColor(70);doc.text(T_('Responsable : EFX STUDYPLACE · Ambam, Sud-Cameroun · '+CFG.mail),W/2,H-12,{align:'center'});
 }
 async function certPdf(c){
-  const doc=pdfNewL();if(!doc)return;await loadQR();const d=c.data||{};
+  const doc=pdfNewL();if(!doc)return;await loadQR();const d=c.data||{},inf=await efxInfo('f:'+c.form_id,c.user_id);
   await pdfCursa(doc,'certificat',{no:c.no,code:c.verify_code,holder:'Signature du titulaire',intro:'Nous certifions que',name:d.nom||'',mid:'a suivi avec succès toutes les étapes de la formation suivante sur notre plateforme d’apprentissage :',main:d.formation||'',
-    lines:[d.duree?'Avec une durée de '+d.duree:'','Formation suivie entre le '+(d.debut?dlong(d.debut):'-')+' et le '+(d.fin?dlong(d.fin):'-')].filter(Boolean),
+    lines:[d.duree?'Avec une durée de '+d.duree:'','Formation suivie entre le '+(d.debut?dlong(d.debut):'-')+' et le '+(d.fin?dlong(d.fin):'-'),...efxLines(inf)].filter(Boolean),
     note:'Ce certificat atteste de la réussite à la formation décrite ici sur la plateforme EFX STUDYPLACE, authentifiée par son enregistrement dans la base de données. Vous pouvez en vérifier l’authenticité à l’aide du code QR ou sur '+verifyBase()+', en utilisant le code figurant sur ce certificat.'});
   pdfFoot(doc);doc.save(c.no+'.pdf');
 }
 async function attPdf(a){
-  const doc=pdfNewL();if(!doc)return;await loadQR();const d=a.data||{},nm=d._nom||((d.nom||'')+' '+(d.prenom||'')).trim();
+  const doc=pdfNewL();if(!doc)return;await loadQR();const d=a.data||{},nm=d._nom||((d.nom||'')+' '+(d.prenom||'')).trim(),inf=await efxInfo('r:%',a.user_id);
   await pdfCursa(doc,'attestation',{no:a.no,code:a.verify_code,holder:'Signature du titulaire',intro:'Nous attestons que',name:nm,mid:'a suivi les cours de répétition suivants sur notre plateforme d’apprentissage :',main:'Cours de répétition',
-    lines:['Avec une moyenne de '+Number(a.average).toFixed(2).replace('.',',')+' / 20','Cours suivis entre le '+dlong(a.period_start)+' et le '+dlong(a.period_end)],
+    lines:[inf&&inf.n>0&&inf.avg!=null?'Note finale (moyenne générale des évaluations) : '+Number(inf.avg).toFixed(2).replace('.',',')+' / 20':'Avec une moyenne de '+Number(a.average).toFixed(2).replace('.',',')+' / 20','Cours suivis entre le '+dlong(a.period_start)+' et le '+dlong(a.period_end),...efxMatLine(inf)],
     note:'Cette attestation atteste du suivi des cours de répétition décrits ici sur la plateforme EFX STUDYPLACE, authentifiée par son enregistrement dans la base de données. Vous pouvez en vérifier l’authenticité à l’aide du code QR ou sur '+verifyBase()+', en utilisant le code figurant sur cette attestation.'});
   // page 2 : informations d'inscription
   doc.addPage();let y=await pdfHead(doc);doc.setDrawColor(184,134,11);doc.setLineWidth(1);doc.roundedRect(5,5,PG.W-10,PG.H-10,4,4,'S');doc.setDrawColor(27,122,58);doc.setLineWidth(.35);doc.roundedRect(8,8,PG.W-16,PG.H-16,3,3,'S');doc.setFont('helvetica','bold');doc.setFontSize(14);doc.setTextColor(16,74,40);doc.text('Informations d’inscription',14,y);y+=8;doc.setTextColor(0);
@@ -2348,9 +2354,9 @@ R['postuler-enseignement']=async()=>{
 };
 R['inbox-enseignants']=async()=>{
  if(!admin)return set('<div class="card">Accès administrateur uniquement.</div>');const rows=await q(db.from('teacher_assignments').select('*').eq('status','pending').order('created_at'));const dossiers=await q(db.from('teacher_applications').select('*').order('created_at',{ascending:false}));const teachers=await q(db.from('teachers').select('user_id'));const teacherIds=new Set(teachers.map(x=>x.user_id));const users=await q(db.from('profiles').select('id,full_name,phone').in('id',[...teacherIds]));const fm=await q(db.from('forms').select('id,title,is_formation'));const um=new Map(users.map(x=>[x.id,x.full_name+' · '+(x.phone||'')]));const fMap=new Map(fm.map(x=>[x.id,x.title]));
- set(`<h2>Inbox · candidatures des enseignants</h2><h3>Dossiers enseignants enregistrés</h3>${dossiers.map(d=>`<article class="card"><b>${esc(um.get(d.user_id)||d.user_id)}</b><p>${esc(d.highest_qualification||'')} · ${esc((d.subjects||[]).join(', '))}</p><p>${esc(d.birth_place||'')} · ${esc(d.address||'')} · ${esc(d.contact_phone||'')}</p><p class="small">Qualifications : ${esc((d.qualifications||[]).join(', '))} · Expérience : ${esc(d.experience||'')}</p></article>`).join('')||'<p>Aucun dossier enseignant.</p>'}<h3>Demandes d’affectation en attente</h3>${rows.map(a=>`<div class="card"><b>${esc(um.get(a.teacher_id)||a.teacher_id)}</b><p>${esc(a.assignment_type==='formation'?(fMap.get(a.form_id)||'Formation'):'Répétition · '+(a.class_key||a.level_key||''))}</p><button class="btn sm" data-teacher-review="${a.id}" data-ok="1">Valider et proposer</button><button class="btn sm danger" data-teacher-review="${a.id}" data-ok="0">Refuser</button></div>`).join('')||'<p>Aucune candidature en attente.</p>'}<h3>Affecter directement un enseignant</h3><form id="teacher-assign" class="card"><label>Enseignant<select name="teacher_id">${users.filter(p=>p.id!==user.id&&teacherIds.has(p.id)).map(p=>`<option value="${p.id}">${esc(p.full_name||p.id)}</option>`).join('')}</select></label><label>Type d’affectation<select name="assignment_type" id="admin-ta-type"><option value="formation">Formation</option><option value="repetition">Cours de répétition</option></select></label><div id="admin-ta-form"><label>Formation<select name="form_id">${fm.filter(f=>f.is_formation).map(f=>`<option value="${f.id}">${esc(f.title)}</option>`).join('')}</select></label></div><div id="admin-ta-rep" hidden><label>Niveau<input name="level_key" placeholder="Ex. 1, 2, Terminale"></label><label>Classe<input name="class_key"></label></div><button class="btn">Proposer l’affectation</button></form>`);
+ set(`<h2>Inbox · candidatures des enseignants</h2><h3>Dossiers enseignants enregistrés</h3>${dossiers.map(d=>`<article class="card"><b>${esc(um.get(d.user_id)||d.user_id)}</b><p>${esc(d.highest_qualification||'')} · ${esc((d.subjects||[]).join(', '))}</p><p>${esc(d.birth_place||'')} · ${esc(d.address||'')} · ${esc(d.contact_phone||'')}</p><p class="small">Qualifications : ${esc((d.qualifications||[]).join(', '))} · Expérience : ${esc(d.experience||'')}</p></article>`).join('')||'<p>Aucun dossier enseignant.</p>'}<h3>Demandes d’affectation en attente</h3>${rows.map(a=>`<div class="card"><b>${esc(um.get(a.teacher_id)||a.teacher_id)}</b><p>${esc(a.assignment_type==='formation'?(fMap.get(a.form_id)||'Formation'):'Répétition · '+(a.class_key||a.level_key||''))}</p><button class="btn sm" data-teacher-review="${a.id}" data-ok="1">Valider et proposer</button><button class="btn sm danger" data-teacher-review="${a.id}" data-ok="0">Refuser</button></div>`).join('')||'<p>Aucune candidature en attente.</p>'}<h3>Affecter directement un enseignant</h3><form id="teacher-assign" class="card"><label>Enseignant<select name="teacher_id">${users.filter(p=>p.id!==user.id&&teacherIds.has(p.id)).map(p=>`<option value="${p.id}">${esc(p.full_name||p.id)}</option>`).join('')}</select></label><label>Taux de rémunération (% du montant)<input name="rate_pct" type="number" min="0" max="100" step="0.5" value="0"></label><label>Type d’affectation<select name="assignment_type" id="admin-ta-type"><option value="formation">Formation</option><option value="repetition">Cours de répétition</option></select></label><div id="admin-ta-form"><label>Formation<select name="form_id">${fm.filter(f=>f.is_formation).map(f=>`<option value="${f.id}">${esc(f.title)}</option>`).join('')}</select></label></div><div id="admin-ta-rep" hidden><label>Niveau<input name="level_key" placeholder="Ex. 1, 2, Terminale"></label><label>Classe<input name="class_key"></label></div><button class="btn">Proposer l’affectation</button></form>`);
  $('#app').querySelectorAll('[data-teacher-review]').forEach(b=>b.onclick=async()=>{const r=await db.rpc('decide_teacher_assignment',{p_id:+b.dataset.teacherReview,p_accept:b.dataset.ok==='1'});r.error?toast(r.error.message,1):(toast('Décision enregistrée'),route())});
- $('#admin-ta-type').onchange=()=>{$('#admin-ta-form').hidden=$('#admin-ta-type').value==='repetition';$('#admin-ta-rep').hidden=$('#admin-ta-type').value!=='repetition'};$('#teacher-assign').onsubmit=async ev=>{ev.preventDefault();const v=Object.fromEntries(new FormData(ev.target));const r=await db.from('teacher_assignments').insert({teacher_id:v.teacher_id,assignment_type:v.assignment_type,form_id:v.assignment_type==='formation'?+v.form_id:null,level_key:v.level_key||null,class_key:v.class_key||null,requested_by:user.id,status:'proposed'});r.error?toast(r.error.message,1):(toast('Proposition envoyée à l’enseignant'),route())};
+ $('#admin-ta-type').onchange=()=>{$('#admin-ta-form').hidden=$('#admin-ta-type').value==='repetition';$('#admin-ta-rep').hidden=$('#admin-ta-type').value!=='repetition'};$('#teacher-assign').onsubmit=async ev=>{ev.preventDefault();const v=Object.fromEntries(new FormData(ev.target));const r=await db.from('teacher_assignments').insert({teacher_id:v.teacher_id,assignment_type:v.assignment_type,form_id:v.assignment_type==='formation'?+v.form_id:null,level_key:v.level_key||null,class_key:v.class_key||null,requested_by:user.id,status:'proposed',...(+v.rate_pct>0?{rate_pct:+v.rate_pct}:{})});r.error?toast(r.error.message,1):(toast('Proposition envoyée à l’enseignant'),route())};
 };
 
 
@@ -2387,12 +2393,484 @@ function drawTheme(){const b=$('#thm');if(b)b.textContent=themeNow()==='dark'?'�
 $('#thm').onclick=()=>{const t=themeNow()==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',t);try{localStorage.setItem('efx_theme',t)}catch(x){}drawTheme()};
 drawTheme();
 if(devAdmin())document.querySelectorAll('.adm-link').forEach(a=>a.hidden=false);
-route();
 if(db)db.auth.onAuthStateChange((e,s)=>{
   if(e==='TOKEN_REFRESHED')return;
   const id=s?.user?.id||null;
   if(e==='SIGNED_IN'&&id&&id===_uid)return; // simple retour sur l'onglet (ex. après le choix d'un fichier) : on ne recharge pas la page
   setTimeout(async()=>{_uid=id;await setUser(s?.user);if(e==='PASSWORD_RECOVERY')location.hash='#/nouveau-mot-de-passe';else route()},0)});
+</script>
+<script>
+// ===== EFX v4 : matricules, épreuves en ligne, rattrapage, notes, paie, primes, tarifs, cahier des charges =====
+(()=>{
+const fdt=d=>new Date(d).toLocaleString(LOC,{dateStyle:'short',timeStyle:'short'});
+const num=x=>String(+(+x).toFixed(2));
+const denied='<div class="card narrow"><h2>Accès refusé</h2><p>Cette rubrique est réservée aux membres de l’espace concerné.</p><a class="btn" href="#/accueil">Accueil</a></div>';
+const needSub=t=>{if(!user){loginCard(t);return true}if(!sub&&!admin){set('<div class="card narrow"><h2>Abonnement actif requis</h2><p>Cette rubrique est réservée aux abonnés.</p><a class="btn" href="#/abonnement">S’abonner</a></div>');return true}return false};
+const keyOf=arg=>decodeURIComponent(arg||'');
+const link=(p,k)=>`#/${p}/${encodeURIComponent(k)}`;
+async function spaceRole(key){
+  if(admin)return'teacher';
+  const[t,s]=await Promise.all([db.rpc('efx_space_teacher',{p_space:key}),db.rpc('efx_space_student',{p_space:key})]);
+  return t.data?'teacher':s.data?'student':null;
+}
+async function spaceTitle(key){
+  const[k,v]=[key.split(':')[0],key.split(':').slice(1).join(':')];
+  if(k==='f'){const f=(await q(db.from('forms').select('title').eq('id',+v)))[0];return f?f.title:'Formation '+v}
+  return 'Cours de répétition · '+(/^N\d$/.test(v)?'Niveau '+v.slice(1):v);
+}
+async function openStored(path,title){
+  const r=await db.storage.from('docs').createSignedUrl(path,3600);
+  if(r.error||!r.data?.signedUrl)return toast('Fichier inaccessible',1);
+  /\.(jpe?g|png|webp|gif)$/i.test(path)?openMedia(r.data.signedUrl,'image',title):window.open(r.data.signedUrl,'_blank','noopener');
+}
+const safeName=n=>String(n).replace(/[^\w.\-]/g,'_');
+async function upDocs(file){
+  const p='epreuves/'+user.id+'/'+Date.now()+'-'+safeName(file.name),u=await db.storage.from('docs').upload(p,file);
+  if(u.error)throw u.error;return p;
+}
+const bar=(key,cur)=>`<p class="row" style="margin:.5rem 0"><a class="btn sm alt" href="#/espace/${encodeURIComponent(key)}">🏠 Page de l’espace</a><a class="btn sm ${cur==='e'?'':'alt'}" href="${link('epreuves',key)}">📝 Évaluation</a><a class="btn sm ${cur==='n'?'':'alt'}" href="${link('notes',key)}">📊 Notes</a>${admin?`<a class="btn sm ${cur==='v'?'':'alt'}" href="${link('evaluations',key)}">⭐ Évaluation des membres</a>`:''}</p>`;
+
+// ---------- Tarifs d'abonnement dynamiques ----------
+async function loadPlans(){
+  if(!db)return;
+  try{
+    const r=await db.from('plan_prices').select('*');
+    if(!r.error&&r.data&&r.data.length){const m=new Map(r.data.map(x=>[x.id,x]));ALLPLANS.forEach(p=>{const x=m.get(p.id);if(x){p.price=x.price;p.label=x.label;p.months=x.months}})}
+    const c=await db.from('plan_criteria').select('*');
+    window.EFX_CRIT=Object.fromEntries((c.data||[]).map(x=>[x.audience,x.body]));
+  }catch(e){console.error(e)}
+}
+const _AB=R.abonnement;
+R.abonnement=async sel=>{
+  await _AB(sel);
+  const crit=a=>window.EFX_CRIT&&window.EFX_CRIT[a]?`<p class="small">${esc(window.EFX_CRIT[a])}</p>`:'';
+  if(!user)return $('#app').insertAdjacentHTML('beforeend',`<h3 class="sep">Formules enseignants</h3>${crit('enseignant')}<div class="grid">${PLANS_ENS.map(planCard).join('')}</div><h3 class="sep">Formules établissements</h3>${crit('etablissement')}<div class="grid">${PLANS_ETAB.map(planCard).join('')}</div>`);
+  const a=profile?.statut==='enseignant'?'enseignant':(profile?.statut==='etablissement'||profile?.is_establishment_manager)?'etablissement':'';
+  if(a&&window.EFX_CRIT&&window.EFX_CRIT[a])$('#app').insertAdjacentHTML('beforeend',`<div class="card narrow"><h3>Critères d’abonnement</h3>${crit(a)}</div>`);
+};
+
+// ---------- Mon compte : matricule + rémunération ----------
+const _CO=R.compte;
+R.compte=async()=>{
+  await _CO();
+  if(!user||!db||!$('#app'))return;
+  let h='';
+  const m=(await db.rpc('efx_my_matricule')).data;
+  if(m)h+=`<div class="card"><h3>Mon matricule</h3><p style="font-size:1.3rem"><b>${esc(m)}</b></p><p class="small">Unique et personnel, il reste le même dans tous vos espaces. Il vous identifie dans les listes de notes, les attestations et les certificats.</p></div>`;
+  if(profile?.statut==='enseignant'&&!admin){
+    const[as,pay,bo,fs]=await Promise.all([q(db.from('teacher_assignments').select('*').eq('teacher_id',user.id).eq('status','accepted')),q(db.from('teacher_payroll').select('*').eq('teacher_id',user.id).order('period',{ascending:false})),q(db.from('teacher_bonuses').select('*').eq('user_id',user.id).order('id',{ascending:false})),q(db.from('forms').select('id,title'))]);
+    const fm=new Map(fs.map(f=>[f.id,f.title])),lab=a=>a.assignment_type==='formation'?(fm.get(a.form_id)||'Formation'):'Répétition · '+(a.class_key||('Niveau '+a.level_key));
+    const due=pay.filter(x=>x.status!=='paid').reduce((s,x)=>s+(+x.amount),0)+bo.filter(x=>x.status!=='paid').reduce((s,x)=>s+(+x.amount),0);
+    h+=`<div class="card"><h3>Ma rémunération</h3>${as.length?`<div class="tw"><table><tr><th>Affectation</th><th>Taux</th></tr>${as.map(a=>`<tr><td>${esc(lab(a))}</td><td>${num(a.rate_pct||0)} %</td></tr>`).join('')}</table></div>`:'<p class="small">Aucune affectation active.</p>'}<p class="ok">Reste à percevoir : ${fmt(due)}</p>${pay.length?`<h4>Gains mensuels</h4><div class="tw"><table><tr><th>Mois</th><th>Montant</th><th>État</th></tr>${pay.map(x=>`<tr><td>${new Date(x.period).toLocaleDateString(LOC,{month:'long',year:'numeric'})}</td><td>${fmt(x.amount)}</td><td>${x.status==='paid'?'payé':'à payer'}</td></tr>`).join('')}</table></div>`:''}${bo.length?`<h4>Primes</h4><div class="tw"><table><tr><th>Date</th><th>Motif</th><th>Montant</th><th>État</th></tr>${bo.map(x=>`<tr><td>${dt(x.created_at)}</td><td>${esc(x.reason||'')}</td><td>${fmt(x.amount)}</td><td>${x.status==='paid'?'payée':'validée'}</td></tr>`).join('')}</table></div>`:''}<p class="small">Le gain mensuel est calculé à partir de votre premier téléversement dans l’espace, tant que vous y êtes affecté. Seul l’administrateur valide les primes et les paiements.</p></div>`;
+  }
+  if(h)$('#app').insertAdjacentHTML('beforeend',h);
+};
+
+// ---------- Boutons Évaluation dans les pages de formation / répétition ----------
+async function evalCard(key,hash){
+  if(!user||location.hash!==hash||!$('#app h2'))return;
+  const role=await spaceRole(key);if(!role||location.hash!==hash)return;
+  $('#app').insertAdjacentHTML('beforeend',`<div class="card"><h3>Évaluations</h3>${bar(key,'')}<p class="small">${role==='teacher'?'Créez des épreuves, corrigez et publiez les notes.':'Passez vos épreuves et consultez vos notes.'}</p></div>`);
+}
+const _FO=R.formation;
+R.formation=async id=>{const h=location.hash;await _FO(id);await evalCard('f:'+(+id),h)};
+const _RE=R.repetition;
+R.repetition=async()=>{
+  const h=location.hash;await _RE();
+  if(!user||location.hash!==h||!$('#app h2')||(!sub&&!admin))return;
+  if(!admin&&profile?.statut!=='enseignant'&&!_rep)return;
+  let keys=[];
+  if(admin)keys=[...CLASSES.primaire,...CLASSES.lycee,'N1','N2','N3','N4','N5'];
+  else if(profile?.statut==='enseignant'){const as=await q(db.from('teacher_assignments').select('class_key,level_key').eq('teacher_id',user.id).eq('assignment_type','repetition').eq('status','accepted'));keys=[...new Set(as.flatMap(a=>[a.class_key,a.level_key&&a.level_key!=='all'?'N'+a.level_key:null]).filter(Boolean))]}
+  else keys=[profile?.statut==='eleve'?profile.classe:'N'+profile?.niveau].filter(Boolean);
+  if(!keys.length)return;
+  $('#app').insertAdjacentHTML('beforeend',`<div class="card"><h3>Évaluations</h3><div class="grid">${keys.map(k=>`<div class="card"><b>${esc(/^N\d$/.test(k)?'Niveau '+k.slice(1):k)}</b><br><a class="btn sm" href="${link('espace','r:'+k)}">Ouvrir l’espace</a></div>`).join('')}</div></div>`);
+};
+
+// ---------- Épreuves : liste + création ----------
+R.epreuves=async arg=>{
+  if(need()||needSub('Évaluation'))return;
+  const key=keyOf(arg),role=await spaceRole(key);
+  if(!key||!role)return set(denied);
+  await db.rpc('efx_settle_missed',{p_space:key});
+  const[title,exams]=await Promise.all([spaceTitle(key),q(db.from('exams').select('*').eq('space_key',key).order('closes_at',{ascending:false}))]);
+  const ids=exams.map(e=>e.id);
+  let results=[],mks=[],ans=[];
+  if(role==='student'&&ids.length)[results,mks,ans]=await Promise.all([q(db.from('exam_results').select('*').eq('student_id',user.id).in('exam_id',ids)),q(db.from('makeup_requests').select('*').eq('student_id',user.id).in('exam_id',ids)),q(db.from('exam_answers').select('exam_id,makeup').eq('student_id',user.id).in('exam_id',ids))]);
+  const now=Date.now(),st=e=>now<new Date(e.opens_at)?'À venir':now<=new Date(e.closes_at)?'En cours':'Terminée';
+  const row=e=>{
+    let extra='';
+    if(role==='student'){
+      const r=results.find(x=>x.exam_id===e.id),mk=mks.find(x=>x.exam_id===e.id),hasMain=ans.some(x=>x.exam_id===e.id&&!x.makeup),left=new Date(e.closes_at).getTime()+48*36e5-now;
+      if(r)extra=`<span class="ok">Note : ${num(r.total)} / 20</span>${r.is_makeup?' <span class="tag">rattrapage</span>':''}${r.is_auto?' <span class="tag">absence : 2/20</span>':''}`;
+      else if(now>new Date(e.closes_at)&&!hasMain&&!mk&&left>0)extra=`<button class="btn sm danger" data-mk="${e.id}">Rattrapage (${Math.ceil(left/36e5)} h restantes)</button>`;
+      else if(mk&&now<=new Date(mk.closes_at))extra='<span class="tag">rattrapage en cours</span>';
+    }
+    return `<div class="card"><h3>${esc(e.title)}</h3><p class="small">${fdt(e.opens_at)} → ${fdt(e.closes_at)} · ${e.duration_min} min · <span class="tag">${st(e)}</span></p><p>${extra}</p><a class="btn sm" href="#/epreuve/${e.id}">${role==='teacher'?'Ouvrir / corriger':'Ouvrir'}</a></div>`;
+  };
+  const recent=exams.some(e=>now-new Date(e.created_at)<14*864e5);
+  set(`<h2>Évaluation · ${esc(title)}</h2>${bar(key,'e')}${role==='teacher'&&!admin&&!recent?'<div class="card" style="border-color:var(--ko)"><b>Rappel :</b> chaque enseignant doit évaluer les élèves/étudiants de son espace au moins une fois toutes les 2 semaines.</div>':''}
+  ${role==='teacher'?`<details class="card"><summary><b>➕ Nouvelle épreuve</b></summary><form id="ex-new"><label>Intitulé<input name="title" required></label><label>Épreuve (PDF ou image)<input name="file" type="file" accept="application/pdf,image/*" required></label><div class="fields"><label>Durée (minutes)<input name="dur" type="number" min="5" max="600" required value="60"></label><label>Début<input name="opens" type="datetime-local" required></label></div><label>Questions : une par ligne, « numéro ; barème » (le total doit faire 20)<textarea name="qs" rows="5" required placeholder="1 ; 5&#10;2 ; 5&#10;3 ; 10"></textarea></label><label>Question bonus (facultatif, 2 points maximum)<input name="bonus" type="number" min="0" max="2" step="0.25" value="0"></label><button class="btn">Créer l’épreuve</button></form></details>`:''}
+  <div class="grid">${exams.map(row).join('')||'<p>Aucune épreuve pour le moment.</p>'}</div>`);
+  if(role==='teacher'){
+    const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());$('#ex-new [name=opens]').value=d.toISOString().slice(0,16);
+    $('#ex-new').onsubmit=async ev=>{
+      ev.preventDefault();const f=ev.target,v=Object.fromEntries(new FormData(f));
+      const qs=v.qs.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map(l=>{const[a,b]=l.split(/[;,]/).map(x=>x.trim());return{num:a,quota:+String(b||'').replace(',','.')}});
+      if(!qs.length||qs.some(x=>!x.num||!(x.quota>0)))return toast('Format des questions : « numéro ; barème »',1);
+      if(new Set(qs.map(x=>x.num)).size!==qs.length)return toast('Numéros de questions en double',1);
+      if(Math.abs(qs.reduce((s,x)=>s+x.quota,0)-20)>.001)return toast('La somme des barèmes doit faire 20',1);
+      const bonus=Math.min(2,Math.max(0,+v.bonus||0)),file=f.file.files[0];if(!file)return toast('Joignez l’épreuve',1);
+      try{
+        const path=await upDocs(file),op=new Date(v.opens),cl=new Date(op.getTime()+(+v.dur)*6e4);
+        const r=await db.from('exams').insert({space_key:key,title:v.title.trim(),file_path:path,duration_min:+v.dur,opens_at:op.toISOString(),closes_at:cl.toISOString(),bonus_quota:bonus,teacher_id:user.id}).select('id').single();
+        if(r.error)throw r.error;
+        const rows=qs.map(x=>({exam_id:r.data.id,num:x.num,quota:x.quota,is_bonus:false}));
+        if(bonus>0)rows.push({exam_id:r.data.id,num:'Bonus',quota:bonus,is_bonus:true});
+        const r2=await db.from('exam_questions').insert(rows);if(r2.error)throw r2.error;
+        toast('Épreuve créée');route();
+      }catch(x){toast(x.message||'Erreur',1)}
+    };
+  }
+  $('#app').querySelectorAll('[data-mk]').forEach(b=>b.onclick=async()=>{const r=await db.rpc('efx_request_makeup',{p_exam:+b.dataset.mk});r.error?toast(r.error.message,1):(toast('Rattrapage ouvert : composez maintenant'),location.hash='#/epreuve/'+b.dataset.mk)});
+};
+
+// ---------- Une épreuve : composer (élève) / corriger (enseignant) ----------
+R.epreuve=async id=>{
+  if(need()||needSub('Épreuve'))return;
+  id=+id;const e=(await q(db.from('exams').select('*').eq('id',id)))[0];
+  if(!e)return set('<div class="card"><p>Épreuve introuvable.</p></div>');
+  const role=await spaceRole(e.space_key);if(!role)return set(denied);
+  const[title,qs]=await Promise.all([spaceTitle(e.space_key),q(db.from('exam_questions').select('*').eq('exam_id',id).order('id'))]);
+  const now=Date.now(),opens=new Date(e.opens_at).getTime(),closes=new Date(e.closes_at).getTime();
+  let h=`<p><a class="small" href="${link('epreuves',e.space_key)}">← ${esc(title)}</a></p><h2>${esc(e.title)}</h2><p class="small">${fdt(e.opens_at)} → ${fdt(e.closes_at)} · ${e.duration_min} min · ${qs.filter(x=>!x.is_bonus).map(x=>'Q'+esc(x.num)+' ('+num(x.quota)+')').join(' · ')}${e.bonus_quota>0?' · bonus '+num(e.bonus_quota):''}</p><p>${e.file_path?'<button class="btn" id="ex-open">📄 Ouvrir l’épreuve</button>':''} ${e.status==='published'&&e.corrected_path?'<button class="btn alt" id="ex-corr">✅ Épreuve corrigée</button>':''}</p>`;
+  let tick=null;
+  if(role==='student'){
+    const[mine,mk,res]=await Promise.all([q(db.from('exam_answers').select('*').eq('exam_id',id).eq('student_id',user.id)),q(db.from('makeup_requests').select('*').eq('exam_id',id).eq('student_id',user.id)),q(db.from('exam_results').select('*').eq('exam_id',id).eq('student_id',user.id))]);
+    const m=mk[0],inMain=now>=opens&&now<=closes,inMk=m&&now>=new Date(m.opens_at)&&now<=new Date(m.closes_at),end=inMain?closes:inMk?new Date(m.closes_at).getTime():0;
+    if(res[0])h+=`<div class="card"><h3>Ma note : ${num(res[0].total)} / 20</h3>${res[0].is_makeup?'<p class="small">Rattrapage : la question bonus n’est pas comptée.</p>':''}${res[0].is_auto?'<p class="small">Note attribuée automatiquement (absence sans rattrapage). Seul l’administrateur peut la modifier.</p>':''}</div>`;
+    if(end){
+      const am=new Map(mine.map(a=>[a.question_id,a.body]));
+      h+=`<div class="card"><p>Temps restant : <b id="tmr"></b></p><form id="ex-ans">${qs.map(x=>`<label>${x.is_bonus?'Question bonus (facultative, '+num(x.quota)+' pt max)':'Question '+esc(x.num)+' ('+num(x.quota)+' pts)'}<textarea name="q${x.id}" rows="4">${esc(am.get(x.id)||'')}</textarea></label>`).join('')}<button class="btn">Enregistrer mes réponses</button></form><p class="small">Vous pouvez enregistrer plusieurs fois avant la fin du temps imparti.</p></div>`;
+      tick=end;
+    }else if(!res[0]&&now<opens)h+=`<p>L’épreuve ouvre le ${fdt(e.opens_at)}.</p>`;
+    else if(!res[0]&&now>closes)h+=`<p>La période de réponse est terminée. ${mine.length?'Votre copie attend la correction.':''}</p>`;
+  }else{
+    if(now<=closes)h+=`<div class="card"><p>Épreuve en cours jusqu’à ${fdt(e.closes_at)}. La correction s’ouvre ensuite.</p></div>`;
+    else{
+      const[ros,an,sc,rs]=await Promise.all([db.rpc('efx_space_roster',{p_space:e.space_key}),q(db.from('exam_answers').select('*').eq('exam_id',id)),q(db.from('exam_scores').select('*').eq('exam_id',id)),q(db.from('exam_results').select('*').eq('exam_id',id))]);
+      const rm=new Map((ros.data||[]).map(r=>[r.user_id,r])),by=new Map();
+      an.forEach(a=>{if(!by.has(a.student_id))by.set(a.student_id,[]);by.get(a.student_id).push(a)});
+      const pts=(s,qid)=>sc.find(x=>x.student_id===s&&x.question_id===qid)?.points;
+      h+=`<h3>Correction (${by.size} copie${by.size>1?'s':''})</h3>${[...by.entries()].map(([s,list])=>{const r=rm.get(s),res=rs.find(x=>x.student_id===s),mkOnly=list.every(a=>a.makeup);return `<div class="card"><b>${esc(r?.matricule||'—')}</b>${admin&&r?.full_name?' · '+esc(r.full_name):''} ${mkOnly?'<span class="tag">rattrapage</span>':''} ${res?`<span class="ok">publiée : ${num(res.total)}/20</span>`:''}${qs.filter(x=>!(x.is_bonus&&mkOnly)).map(x=>{const a=list.find(y=>y.question_id===x.id),p=pts(s,x.id);return `<div class="card" style="margin:.5rem 0"><div class="small">Question ${esc(x.num)} · barème ${num(x.quota)}</div><p style="white-space:pre-line">${esc(a?.body||'(sans réponse)')}</p><label>Points<input type="number" min="0" max="${x.quota}" step="0.25" data-st="${s}" data-q="${x.id}" value="${p??''}" placeholder="0 – ${num(x.quota)}"></label></div>`}).join('')}</div>`}).join('')||'<p>Aucune copie remise.</p>'}
+      <button class="btn" id="ex-pub">Terminer la correction et publier les notes</button><p class="small">La note /20 est calculée automatiquement (bonus ajouté si validé, plafonné à 20, hors rattrapage). Toutes les questions de chaque copie doivent être notées.</p>
+      ${e.status==='published'?`<form id="ex-corrup" class="card"><label>Envoyer l’épreuve corrigée aux élèves/étudiants<input type="file" name="file" accept="application/pdf,image/*" required></label><button class="btn sm">Envoyer</button></form>`:''}<p><a class="btn alt" href="${link('notes',e.space_key)}">Voir les notes de l’espace</a></p>`;
+    }
+  }
+  set(h);
+  $('#ex-open')?.addEventListener('click',()=>openStored(e.file_path,e.title));
+  $('#ex-corr')?.addEventListener('click',()=>openStored(e.corrected_path,e.title+' (corrigé)'));
+  if(tick){
+    const t=$('#tmr'),run=()=>{const l=tick-Date.now();if(!$('#tmr'))return;if(l<=0){toast('Temps écoulé');return route()}const s=Math.floor(l/1000);t.textContent=`${Math.floor(s/3600)?Math.floor(s/3600)+' h ':''}${String(Math.floor(s%3600/60)).padStart(2,'0')} min ${String(s%60).padStart(2,'0')} s`;setTimeout(run,1000)};run();
+    $('#ex-ans').onsubmit=async ev=>{ev.preventDefault();const f=ev.target;let n=0;for(const x of qs){const v=f.elements['q'+x.id].value.trim();if(!v)continue;const r=await db.rpc('efx_submit_answer',{p_exam:id,p_question:x.id,p_body:v});if(r.error)return toast(r.error.message,1);n++}toast(n?'Réponses enregistrées':'Aucune réponse à enregistrer')};
+  }
+  $('#app').querySelectorAll('[data-st]').forEach(i=>i.onchange=async()=>{if(i.value==='')return;const r=await db.rpc('efx_grade',{p_exam:id,p_question:+i.dataset.q,p_student:i.dataset.st,p_points:+i.value});r.error?toast(r.error.message,1):toast('Points enregistrés')});
+  $('#ex-pub')?.addEventListener('click',async()=>{const r=await db.rpc('efx_publish_exam',{p_exam:id});r.error?toast(r.error.message,1):(toast(r.data+' note(s) publiée(s)'),route())});
+  $('#ex-corrup')?.addEventListener('submit',async ev=>{ev.preventDefault();try{const p=await upDocs(ev.target.file.files[0]);const r=await db.from('exams').update({corrected_path:p}).eq('id',id);if(r.error)throw r.error;toast('Épreuve corrigée envoyée');route()}catch(x){toast(x.message,1)}});
+};
+
+// ---------- Notes de l'espace + PDF ----------
+const avgOf=rows=>{const m=new Map();rows.forEach(r=>{const a=m.get(r.matricule)||[];a.push(+r.total);m.set(r.matricule,a)});return [...m.entries()]};
+async function notesPdf(title,rows){
+  const doc=pdfNew(false);if(!doc)return;
+  let y=await pdfHead(doc);
+  doc.setFont('helvetica','bold');doc.setFontSize(13);doc.text(T_('Notes : '+title),14,y);y+=9;
+  const ex=[...new Map(rows.map(r=>[r.exam_id,r])).values()];
+  for(const e of ex){
+    y=pdfSec(doc,y,e.exam_title+' ('+new Date(e.exam_date).toLocaleDateString('fr-FR')+')');
+    doc.setFont('helvetica','bold');doc.setFontSize(10);doc.text(T_('Matricule'),16,y);doc.text(T_('Note / 20'),90,y);y+=6;
+    doc.setFont('helvetica','normal');
+    for(const r of rows.filter(x=>x.exam_id===e.exam_id)){
+      if(y>PG.H-20){doc.addPage();y=20}
+      doc.text(String(r.matricule||'—'),16,y);doc.text(num(r.total)+(r.is_makeup?'  '+T_('(rattrapage)'):''),90,y);y+=5.5;
+    }
+    y+=4;
+  }
+  y=pdfSec(doc,y,'Moyenne générale (note finale)');doc.setFont('helvetica','bold');doc.setFontSize(10);doc.text(T_('Matricule'),16,y);doc.text(T_('Moyenne / 20'),90,y);y+=6;doc.setFont('helvetica','normal');
+  for(const[m,a]of avgOf(rows)){if(y>PG.H-20){doc.addPage();y=20}doc.text(String(m||'—'),16,y);doc.text(num(a.reduce((s,x)=>s+x,0)/a.length),90,y);y+=5.5}
+  pdfFoot(doc);doc.save('notes-'+safeName(title)+'.pdf');
+}
+R.notes=async arg=>{
+  if(need()||needSub('Notes'))return;
+  const key=keyOf(arg),role=await spaceRole(key);if(!key||!role)return set(denied);
+  await db.rpc('efx_settle_missed',{p_space:key});
+  const title=await spaceTitle(key);
+  if(role==='student'){
+    const rs=await q(db.from('exam_results').select('*,exams(title,closes_at,space_key)').eq('student_id',user.id));
+    const mine=rs.filter(r=>r.exams?.space_key===key).sort((a,b)=>new Date(b.exams.closes_at)-new Date(a.exams.closes_at));
+    return set(`<h2>Notes · ${esc(title)}</h2>${bar(key,'n')}${mine.length?`<div class="card"><b>Moyenne générale : ${num(mine.reduce((s,r)=>s+(+r.total),0)/mine.length)} / 20</b><br><span class="small">Moyenne de toutes les évaluations de l’espace : c’est la note finale inscrite sur votre attestation ou certificat.</span></div>`:''}<div class="tw"><table><tr><th>Épreuve</th><th>Date</th><th>Note</th><th></th></tr>${mine.map(r=>`<tr><td>${esc(r.exams.title)}</td><td>${dt(r.exams.closes_at)}</td><td><b>${num(r.total)} / 20</b></td><td>${r.is_makeup?'rattrapage':''}${r.is_auto?' absence':''}</td></tr>`).join('')||'<tr><td colspan="4">Aucune note publiée.</td></tr>'}</table></div>`);
+  }
+  const g=await db.rpc('efx_space_grades',{p_space:key});if(g.error)return set(`<div class="card">${esc(g.error.message)}</div>`);
+  const rows=g.data||[];
+  set(`<h2>Notes · ${esc(title)}</h2>${bar(key,'n')}<p><button class="btn" id="n-pdf" ${rows.length?'':'disabled'}>📄 PDF des notes (par matricule)</button></p>${rows.length?`<h3>Moyennes générales (note finale)</h3><div class="tw"><table><tr><th>Matricule</th><th>Moyenne / 20</th><th>Évaluations</th></tr>${avgOf(rows).map(([m,a])=>`<tr><td>${esc(m||'—')}</td><td><b>${num(a.reduce((s,x)=>s+x,0)/a.length)}</b></td><td>${a.length}</td></tr>`).join('')}</table></div>`:''}${[...new Map(rows.map(r=>[r.exam_id,r])).values()].map(e=>`<h3>${esc(e.exam_title)} <span class="small">${dt(e.exam_date)}</span></h3><div class="tw"><table><tr><th>Matricule</th><th>Note / 20</th><th></th>${admin?'<th>Action</th>':''}</tr>${rows.filter(r=>r.exam_id===e.exam_id).map(r=>`<tr><td>${esc(r.matricule||'—')}</td><td><b>${num(r.total)}</b></td><td>${r.is_makeup?'rattrapage':''}${r.is_auto?' absence (2/20 auto)':''}</td>${admin?`<td><button class="btn sm alt" data-set="${r.exam_id}|${r.student_id}|${r.total}">Modifier</button></td>`:''}</tr>`).join('')}</table></div>`).join('')||'<p>Aucune note publiée.</p>'}`);
+  $('#n-pdf')?.addEventListener('click',()=>notesPdf(title,rows));
+  $('#app').querySelectorAll('[data-set]').forEach(b=>b.onclick=async()=>{const[ex,st,cur]=b.dataset.set.split('|'),v=prompt('Nouvelle note /20',cur);if(v===null)return;const n=+String(v).replace(',','.');if(!(n>=0&&n<=20))return toast('Note invalide',1);const r=await db.rpc('efx_admin_set_result',{p_exam:+ex,p_student:st,p_total:n});r.error?toast(r.error.message,1):(toast('Note modifiée'),route())});
+};
+
+// ---------- Évaluation des membres (administrateur) + primes ----------
+R.evaluations=async arg=>{
+  if(need())return;if(!admin)return set('<div class="card narrow"><h2>Accès réservé</h2><p>Cette page est réservée à l’administrateur.</p></div>');
+  const key=keyOf(arg),title=await spaceTitle(key);
+  const[ros,evs]=await Promise.all([db.rpc('efx_space_roster',{p_space:key}),q(db.from('member_evaluations').select('*').eq('space_key',key).order('id',{ascending:false}))]);
+  const roster=ros.data||[];
+  set(`<h2>Évaluation des membres · ${esc(title)}</h2>${bar(key,'v')}<p class="small">Évaluations privées /20. Une prime n’est possible que si la moyenne est supérieure ou égale à 18/20 (enseignant : montant en FCFA ajouté au salaire ; élève/étudiant : % de réduction).</p><div class="tw"><table><tr><th>Matricule</th><th>Nom</th><th>E-mail</th><th>Rôle</th><th>Moyenne</th><th>Évaluer</th><th>Prime</th></tr>${roster.map(r=>{const l=evs.filter(x=>x.member_id===r.user_id),av=l.length?l.reduce((s,x)=>s+(+x.score),0)/l.length:null,okp=av!==null&&av>=18;return `<tr><td>${esc(r.matricule||'—')}</td><td>${esc(r.full_name||'')}</td><td>${esc(r.email||'')}</td><td>${r.role==='enseignant'?'enseignant':'élève/étudiant'}</td><td>${av===null?'—':`<b class="${okp?'ok':''}">${num(av)}</b> (${l.length})`}</td><td><form class="row" data-ev="${r.user_id}" style="margin:0;flex-wrap:nowrap"><input name="s" type="number" min="0" max="20" step="0.25" required placeholder="/20" style="min-width:5rem"><input name="c" placeholder="Commentaire"><button class="btn sm">OK</button></form></td><td>${okp?`<form class="row" data-pz="${r.user_id}" style="margin:0;flex-wrap:nowrap"><input name="v" type="number" min="1" step="1" required placeholder="${r.role==='enseignant'?'FCFA':'%'}" style="min-width:5rem"><input name="r" placeholder="Motif"><button class="btn sm">Attribuer</button></form>`:'<span class="small">moyenne &lt; 18</span>'}</td></tr>`}).join('')||'<tr><td colspan="7">Aucun membre.</td></tr>'}</table></div>`);
+  $('#app').querySelectorAll('[data-ev]').forEach(f=>f.onsubmit=async ev=>{ev.preventDefault();const r=await db.from('member_evaluations').insert({space_key:key,member_id:f.dataset.ev,score:+f.s.value,comment:f.c.value.trim()||null});r.error?toast(r.error.message,1):(toast('Évaluation enregistrée'),route())});
+  $('#app').querySelectorAll('[data-pz]').forEach(f=>f.onsubmit=async ev=>{ev.preventDefault();const r=await db.rpc('efx_award_prize',{p_member:f.dataset.pz,p_space:key,p_value:+f.v.value,p_reason:f.r.value.trim()||'Prime de performance'});r.error?toast(r.error.message,1):(toast(r.data),route())});
+};
+
+// ---------- Tableau de bord : Évaluations, Paie et primes, Tarifs ----------
+const adminBack='<p><a class="small" href="#/admin">← Tableau de bord</a></p>';
+async function adminEvalHome(){
+  const fs=await q(db.from('forms').select('id,title').eq('is_formation',true).order('title'));
+  const reps=[...CLASSES.primaire,...CLASSES.lycee,'N1','N2','N3','N4','N5'];
+  set(`${adminBack}<h2>Évaluations par espace</h2><h3>Formations</h3><div class="grid">${fs.map(f=>`<div class="card"><b>${esc(f.title)}</b>${bar('f:'+f.id,'')}</div>`).join('')||'<p>Aucune formation.</p>'}</div><h3 class="sep">Cours de répétition</h3><div class="grid">${reps.map(k=>`<div class="card"><b>${esc(/^N\d$/.test(k)?'Niveau '+k.slice(1):k)}</b>${bar('r:'+k,'')}</div>`).join('')}</div>`);
+}
+async function adminPay(){
+  const month=(new Date().toISOString().slice(0,8)+'01');
+  const[as,pay,bo,ps,fs]=await Promise.all([q(db.from('teacher_assignments').select('*').eq('status','accepted').order('id',{ascending:false})),q(db.from('teacher_payroll').select('*').order('period',{ascending:false}).limit(200)),q(db.from('teacher_bonuses').select('*').order('id',{ascending:false}).limit(100)),q(db.from('profiles').select('id,full_name,matricule')),q(db.from('forms').select('id,title,payment_amount'))]);
+  const pm=new Map(ps.map(p=>[p.id,p])),fm=new Map(fs.map(f=>[f.id,f])),nm=id=>{const p=pm.get(id);return (p?.full_name||id)+(p?.matricule?' · '+p.matricule:'')};
+  const lab=a=>a.assignment_type==='formation'?(fm.get(a.form_id)?.title||'Formation'):'Répétition · '+(a.class_key||('Niveau '+a.level_key));
+  const tot=new Map();pay.filter(x=>x.status!=='paid').forEach(x=>tot.set(x.teacher_id,(tot.get(x.teacher_id)||0)+(+x.amount)));bo.filter(x=>x.status!=='paid').forEach(x=>tot.set(x.user_id,(tot.get(x.user_id)||0)+(+x.amount)));
+  set(`${adminBack}<h2>Paie et primes des enseignants</h2><p class="small">Gain mensuel = taux × montant de la formation/du cours, à partir du premier téléversement de l’enseignant et tant qu’il est affecté. Seul l’administrateur valide les paiements et les primes (les primes s’attribuent depuis « Évaluation des membres », moyenne ≥ 18/20).</p>
+  <h3>Taux par affectation</h3><div class="tw"><table><tr><th>Enseignant</th><th>Affectation</th><th>Taux %</th><th>Montant de base (FCFA)</th><th>Fin d’affectation</th><th></th></tr>${as.map(a=>`<tr><td>${esc(nm(a.teacher_id))}</td><td>${esc(lab(a))}</td><td><input type="number" min="0" max="100" step="0.5" data-f="rate_pct" value="${a.rate_pct||0}" style="min-width:5rem"></td><td><input type="number" min="0" step="100" data-f="base_amount" value="${a.base_amount??(fm.get(a.form_id)?.payment_amount||'')}" style="min-width:7rem"></td><td><input type="date" data-f="ended_at" value="${a.ended_at?String(a.ended_at).slice(0,10):''}"></td><td><button class="btn sm" data-sa="${a.id}">Enregistrer</button></td></tr>`).join('')||'<tr><td colspan="6">Aucune affectation active.</td></tr>'}</table></div>
+  <h3 class="sep">Gains mensuels</h3><form id="pay-gen" class="row"><input type="month" name="m" value="${month.slice(0,7)}" required><button class="btn">Générer les gains du mois</button></form>
+  <div class="tw"><table><tr><th>Mois</th><th>Enseignant</th><th>Montant</th><th>État</th><th></th></tr>${pay.map(x=>`<tr><td>${new Date(x.period).toLocaleDateString(LOC,{month:'long',year:'numeric'})}</td><td>${esc(nm(x.teacher_id))}</td><td>${fmt(x.amount)}</td><td>${x.status==='paid'?'payé le '+dt(x.paid_at):'à payer'}</td><td>${x.status==='paid'?'':`<button class="btn sm" data-pp="${x.id}">Valider le paiement</button>`}</td></tr>`).join('')||'<tr><td colspan="5">Aucun gain généré.</td></tr>'}</table></div>
+  <h3 class="sep">Primes (ajoutées au salaire)</h3><div class="tw"><table><tr><th>Date</th><th>Enseignant</th><th>Motif</th><th>Moyenne</th><th>Montant</th><th>État</th><th></th></tr>${bo.map(x=>`<tr><td>${dt(x.created_at)}</td><td>${esc(nm(x.user_id))}</td><td>${esc(x.reason||'')}</td><td>${x.avg_score==null?'':num(x.avg_score)}</td><td>${fmt(x.amount)}</td><td>${x.status==='paid'?'payée':'validée'}</td><td>${x.status==='paid'?'':`<button class="btn sm" data-pb="${x.id}">Valider le paiement</button>`}</td></tr>`).join('')||'<tr><td colspan="7">Aucune prime.</td></tr>'}</table></div>
+  <h3 class="sep">Reste à payer par enseignant</h3><div class="tw"><table><tr><th>Enseignant</th><th>Total dû</th></tr>${[...tot.entries()].map(([k,v])=>`<tr><td>${esc(nm(k))}</td><td><b>${fmt(v)}</b></td></tr>`).join('')||'<tr><td colspan="2">Rien à payer.</td></tr>'}</table></div>`);
+  $('#app').querySelectorAll('[data-sa]').forEach(b=>b.onclick=async()=>{const tr=b.closest('tr'),g=n=>tr.querySelector(`[data-f=${n}]`).value;const r=await db.from('teacher_assignments').update({rate_pct:+g('rate_pct')||0,base_amount:g('base_amount')===''?null:+g('base_amount'),ended_at:g('ended_at')?new Date(g('ended_at')).toISOString():null}).eq('id',+b.dataset.sa);r.error?toast(r.error.message,1):toast('Taux enregistré')});
+  $('#pay-gen').onsubmit=async ev=>{ev.preventDefault();const r=await db.rpc('efx_generate_payroll',{p_month:ev.target.m.value+'-01'});r.error?toast(r.error.message,1):(toast(r.data+' gain(s) généré(s)'),route())};
+  $('#app').querySelectorAll('[data-pp]').forEach(b=>b.onclick=async()=>{if(!confirm('Confirmer le paiement ?'))return;const r=await db.rpc('efx_pay_teacher',{p_payroll:+b.dataset.pp});r.error?toast(r.error.message,1):(toast('Paiement validé'),route())});
+  $('#app').querySelectorAll('[data-pb]').forEach(b=>b.onclick=async()=>{if(!confirm('Confirmer le paiement de la prime ?'))return;const r=await db.rpc('efx_pay_bonus',{p_bonus:+b.dataset.pb});r.error?toast(r.error.message,1):(toast('Prime payée'),route())});
+}
+const AUD={etudiant:'Étudiants',eleve:'Élèves',enseignant:'Enseignants',etablissement:'Établissements'};
+async function adminPlans(){
+  const rows=await q(db.from('plan_prices').select('*').order('sort')),crit=await q(db.from('plan_criteria').select('*'));
+  if(!rows.length)return set(`${adminBack}<div class="card"><h2>Tarifs d’abonnement</h2><p>Exécutez d’abord le fichier <b>efx_v4_migration.sql</b> dans Supabase (SQL Editor), puis rechargez cette page.</p></div>`);
+  const cm=new Map(crit.map(c=>[c.audience,c.body]));
+  set(`${adminBack}<h2>Tarifs d’abonnement</h2><p class="small">Les prix modifiés s’appliquent immédiatement aux nouveaux paiements. Les critères s’affichent sur la page Abonnement.</p>${Object.keys(AUD).map(a=>`<div class="card"><h3>${AUD[a]}</h3><div class="tw"><table><tr><th>Formule</th><th>Durée</th><th>Libellé</th><th>Prix (FCFA)</th></tr>${rows.filter(r=>r.audience===a).map(r=>`<tr><td>${esc(r.id)}</td><td>${r.months} mois</td><td><input data-pl="${r.id}" data-k="label" value="${esc(r.label)}"></td><td><input data-pl="${r.id}" data-k="price" type="number" min="0" step="100" value="${r.price}"></td></tr>`).join('')}</table></div>${a==='enseignant'||a==='etablissement'?`<label>Critères d’abonnement<textarea data-cr="${a}" rows="3">${esc(cm.get(a)||'')}</textarea></label>`:''}</div>`).join('')}<button class="btn" id="pl-save">Enregistrer les tarifs et critères</button>`);
+  $('#pl-save').onclick=async()=>{
+    const upd=rows.map(r=>({...r,label:$(`[data-pl="${r.id}"][data-k=label]`).value.trim()||r.label,price:Math.max(0,+$(`[data-pl="${r.id}"][data-k=price]`).value||0)}));
+    const a=await db.from('plan_prices').upsert(upd);if(a.error)return toast(a.error.message,1);
+    const cr=[...document.querySelectorAll('[data-cr]')].map(t=>({audience:t.dataset.cr,body:t.value.trim()}));
+    if(cr.length){const b=await db.from('plan_criteria').upsert(cr);if(b.error)return toast(b.error.message,1)}
+    await loadPlans();toast('Tarifs enregistrés');
+  };
+}
+
+// ---------- Espaces de répétition (tableau de bord) ----------
+const repKeys=()=>[...CLASSES.primaire.map(k=>['Primaire',k]),...CLASSES.lycee.map(k=>['Lycée',k]),...[1,2,3,4,5].map(n=>['Supérieur','N'+n])];
+const repName=k=>/^N\d$/.test(k)?'Niveau '+k.slice(1):k;
+const inSpace=(c,k)=>String(c.classe||'').split(',').map(x=>x.trim()).includes(k);
+async function adminSpaces(){
+  const[cs,ex]=await Promise.all([q(db.from('contents').select('id,classe').eq('section','repetition')),q(db.from('exams').select('id,space_key').like('space_key','r:%'))]);
+  const ros=await Promise.all(repKeys().map(([,k])=>db.rpc('efx_space_roster',{p_space:'r:'+k})));
+  const grp={};
+  repKeys().forEach(([g,k],i)=>{const r=ros[i].data||[];(grp[g]=grp[g]||[]).push(`<a class="card" style="text-decoration:none;color:inherit" href="${link('espace-rep',k)}"><h3>${esc(repName(k))}</h3><p class="small">${r.filter(x=>x.role==='eleve').length} élève(s)/étudiant(s) · ${r.filter(x=>x.role==='enseignant').length} enseignant(s)<br>${cs.filter(c=>inSpace(c,k)).length} contenu(s) · ${ex.filter(e=>e.space_key==='r:'+k).length} épreuve(s)</p></a>`)});
+  set(`${adminBack}<h2>Espaces des cours de répétition</h2><p class="small">Un espace par niveau et par classe : membres, enseignants, contenus, épreuves et notes.</p>${Object.entries(grp).map(([g,v])=>`<h3 class="sep">${g}</h3><div class="grid">${v.join('')}</div>`).join('')}`);
+}
+R['espace-rep']=async arg=>{
+  if(need())return;if(!admin)return set('<div class="card narrow"><h2>Accès réservé</h2></div>');
+  const k=keyOf(arg),key='r:'+k;
+  const[ros,cs,ex,ts]=await Promise.all([db.rpc('efx_space_roster',{p_space:key}),q(db.from('contents').select('*').eq('section','repetition').order('created_at',{ascending:false})),q(db.from('exams').select('*').eq('space_key',key).order('closes_at',{ascending:false})),q(db.rpc('list_teachers'))]);
+  const roster=ros.data||[],mine=cs.filter(c=>inSpace(c,k));_c=mine;
+  const t=(r,role)=>`<div class="tw"><table><tr><th>Matricule</th><th>Nom</th><th>E-mail</th></tr>${roster.filter(x=>x.role===role).map(x=>`<tr><td>${esc(x.matricule||'—')}</td><td>${esc(x.full_name||'')}</td><td>${esc(x.email||'')}</td></tr>`).join('')||'<tr><td colspan="3">Aucun.</td></tr>'}</table></div>`;
+  set(`<p><a class="small" href="#/admin/espaces">← Espaces de répétition</a></p><h2>Espace · ${esc(repName(k))}</h2>${bar(key,'')}
+  <h3>Enseignants</h3>${t(roster,'enseignant')}
+  <form id="sp-as" class="card row" style="align-items:end"><label>Affecter un enseignant<select name="t" required><option value="">Choisir</option>${(ts||[]).map(x=>`<option value="${x.id||x.user_id}">${esc(x.full_name||x.id||x.user_id)}</option>`).join('')}</select></label><label>Taux %<input name="r" type="number" min="0" max="100" step="0.5" value="0"></label><button class="btn">Proposer l’affectation</button></form>
+  <h3>Élèves / étudiants (${roster.filter(x=>x.role==='eleve').length})</h3>${t(roster,'eleve')}
+  <h3>Contenus (${mine.length})</h3><div class="tw"><table><tr><th>Titre</th><th>Type</th><th>Matière</th><th>Date</th><th></th></tr>${mine.map(c=>`<tr><td>${esc(c.title)}</td><td>${esc(c.kind||'')}</td><td>${esc(c.matiere||'')}</td><td>${dt(c.created_at)}</td><td><button class="btn sm" onclick="openFile(${c.id})">Ouvrir</button> <button class="btn sm danger" data-dc="${c.id}">Supprimer</button></td></tr>`).join('')||'<tr><td colspan="5">Aucun contenu.</td></tr>'}</table></div>
+  <h3>Épreuves (${ex.length})</h3><div class="tw"><table><tr><th>Intitulé</th><th>Période</th><th></th></tr>${ex.map(e=>`<tr><td>${esc(e.title)}</td><td>${fdt(e.opens_at)} → ${fdt(e.closes_at)}</td><td><a class="btn sm" href="#/epreuve/${e.id}">Ouvrir</a></td></tr>`).join('')||'<tr><td colspan="3">Aucune épreuve.</td></tr>'}</table></div>`);
+  $('#sp-as').onsubmit=async ev=>{ev.preventDefault();const f=ev.target;const r=await db.from('teacher_assignments').insert({teacher_id:f.t.value,assignment_type:'repetition',class_key:/^N\d$/.test(k)?null:k,level_key:/^N\d$/.test(k)?k.slice(1):null,requested_by:user.id,status:'proposed',...(+f.r.value>0?{rate_pct:+f.r.value}:{})});r.error?toast(r.error.message,1):(toast('Affectation proposée : l’enseignant doit l’accepter'),route())};
+  $('#app').querySelectorAll('[data-dc]').forEach(b=>b.onclick=async()=>{if(!confirm('Supprimer ce contenu ?'))return;const r=await db.from('contents').delete().eq('id',+b.dataset.dc);r.error?toast(r.error.message,1):(toast('Contenu supprimé'),route())});
+};
+const _AD=R.admin;
+R.admin=async tab=>{
+  if(['tarifs-ab','paie','evaluer','espaces'].includes(tab)){
+    if(need())return;if(!admin)return set('<div class="card narrow"><h2>Accès réservé</h2></div>');
+    return tab==='espaces'?adminSpaces():tab==='paie'?adminPay():tab==='evaluer'?adminEvalHome():adminPlans();
+  }
+  return _AD(tab);
+};
+
+// ---------- Accueil : avis et commentaires au-dessus du pied de page ----------
+const _AC=R.accueil;
+R.accueil=async()=>{
+  await _AC();
+  if(!db||!$('#ann'))return;
+  const rv=await q(db.from('site_reviews').select('display_name,rating,comment,created_at').eq('approved',true).order('created_at',{ascending:false}).limit(6));
+  if(!$('#ann'))return;
+  $('#app').insertAdjacentHTML('beforeend',`<h2 class="sep">Avis et commentaires</h2><div class="grid">${rv.map(r=>`<article class="card"><div style="color:#d49a00">${'★'.repeat(Math.max(0,Math.min(5,+r.rating||0)))}${'☆'.repeat(5-Math.max(0,Math.min(5,+r.rating||0)))}</div><b>${esc(r.display_name||'Visiteur')}</b><p>${esc(r.comment||'')}</p><span class="small">${r.created_at?dt(r.created_at):''}</span></article>`).join('')||'<p class="small">Aucun avis pour le moment.</p>'}</div><p><a class="btn alt sm" href="#/apropos">Donner mon avis</a></p>`);
+};
+
+// ---------- À propos + cahier des charges ----------
+const FEATURES=[
+ ['Profils','Étudiant, élève, enseignant, établissement : choix du profil à l’entrée, formulaire d’inscription propre à chaque profil, contenu adapté au profil connecté.'],
+ ['Visiteurs','Un visiteur sans compte n’accède à aucun contenu : il doit s’inscrire ou se connecter.'],
+ ['Abonnements','Formules mensuelle, trimestrielle, semestrielle et annuelle par profil, prix et critères modifiables par l’administrateur. Agenda, formations, cours de répétition, live, groupes et fonctions d’ajout exigent un abonnement actif.'],
+ ['Cours et culture','Cours PDF, audios, vidéos et images par année académique, niveau, filière et semestre ; page Culture (livres, romans, vidéos éducatives, épreuves) ; recherche dans tout le site.'],
+ ['Formations et cours de répétition','Inscription par formulaire avec paiement, contenus réservés aux membres, étapes, certificats et attestations.'],
+ ['Enseignants','Inscription complète (état civil, qualifications, matières, contacts), candidature à une formation/un cours ou affectation par l’administrateur avec acceptation/refus, validation dans l’inbox. L’administrateur est enseignant par défaut partout.'],
+ ['Évaluations en ligne','Épreuve (PDF ou image) avec durée, barème sur 20 et question bonus (2 points maximum), réponses pendant la période fixée, correction par question, note /20 automatique, PDF des notes par matricule, épreuve corrigée envoyée aux élèves, page Notes par espace.'],
+ ['Rattrapage','48 h pour demander un rattrapage après une épreuve manquée (sans question bonus) ; sans évaluation après 48 h, 2/20 automatique, modifiable par l’administrateur seul. Évaluation au moins une fois toutes les 2 semaines par enseignant.'],
+ ['Matricule','AAEFXSP + 5 chiffres (exemple 26EFXSP68970), généré à la validation de l’inscription ou de l’affectation, unique, personnel et identique dans tous les espaces ; reporté sur les attestations et certificats.'],
+ ['Rémunération','Taux fixé à l’affectation, gain mensuel calculé dès le premier téléversement et tant que l’enseignant est affecté, primes (moyenne des évaluations ≥ 18/20) ajoutées au salaire ; paiements et primes validés par l’administrateur seul ; consultation dans Mon compte.'],
+ ['Groupes et messagerie','Groupes d’enseignants et d’élèves par niveau/classe, par catégorie (formations, répétition) et généraux, avec discussions et lives ; pas de message direct entre enseignant et élève hors administrateur.'],
+ ['Établissements','Enregistrement par un gestionnaire inscrit, activités ajoutées/supprimées par le gestionnaire (suppression possible par l’administrateur), abonnement des utilisateurs à un établissement, recrutements pour les activités.'],
+ ['Agenda','Planning, tâches et suivi ; le scan d’emploi du temps ne retient que les créneaux occupés (2 à 3 intervalles) par jour.'],
+ ['Médias et profil','Lecteur intégré (image, vidéo, audio) pour tout média du site et du carrousel ; photo de profil agrandissable et rognable.'],
+ ['Interface','Affichage adapté à la taille de l’écran, mode clair/sombre, français/anglais, boutons animés, application installable.']
+];
+const _AP=R.apropos;
+R.apropos=async()=>{
+  await _AP();
+  if(!$('#app h2'))return;
+  $('#app').insertAdjacentHTML('beforeend',`<div class="card"><h3>Fonctionnalités actuelles</h3><ul>${FEATURES.map(f=>`<li><b>${f[0]}</b> : ${f[1]}</li>`).join('')}</ul><a class="btn alt sm" href="#/cahier">Consulter le cahier des charges</a></div>`);
+};
+R.cahier=()=>set(`<h2>Cahier des charges · EFX STUDYPLACE</h2><p class="small">Version ${esc($('#app-version')?.textContent.replace('Version','').trim()||'')} · mis à jour avec les fonctionnalités en vigueur.</p>
+<div class="card"><h3>1. Objet</h3><p>Plateforme numérique de révision, d’études, de formation et de remise à niveau pour élèves, étudiants, enseignants et établissements, accessible sur téléphone, tablette et ordinateur (affichage adapté à la taille de l’écran, installable comme application).</p></div>
+<div class="card"><h3>2. Acteurs et accès</h3><ul><li><b>Administrateur</b> : seul à gérer tarifs, validations, affectations, primes et paiements ; enseignant par défaut dans toutes les formations et tous les cours de répétition.</li><li><b>Étudiant / élève / enseignant / gestionnaire d’établissement</b> : inscription par formulaire dédié, contenu présenté selon le profil.</li><li><b>Visiteur</b> : aucun contenu sans inscription ou connexion.</li></ul></div>
+<div class="card"><h3>3. Abonnements et paiements</h3><ul><li>Formules mensuelle, trimestrielle, semestrielle, annuelle pour chaque profil ; prix et critères (enseignants, établissements) modifiables depuis le tableau de bord.</li><li>Paiement MTN Mobile Money / Orange Money, validé par l’administrateur ; factures PDF.</li><li>Agenda, formations, cours de répétition, live, groupes et fonctions d’ajout : abonnement actif obligatoire.</li></ul></div>
+<div class="card"><h3>4. Contenus et services</h3><ul><li>Cours PDF/audio/vidéo/image classés par année, niveau, filière, semestre ; Culture ; Projets ; Produits et services avec commande ; recherche globale ; assistant EFX.</li><li>Lecteur multimédia propre au site pour toute image, vidéo ou audio ; carrousel et annonces gérés par l’administrateur ; avis affichés sur l’accueil.</li><li>Photo de profil : affichage agrandi et rognage.</li></ul></div>
+<div class="card"><h3>5. Formations, cours de répétition et enseignants</h3><ul><li>Inscription avec formulaire et paiement ; contenus réservés aux membres ; étapes, certificats, attestations.</li><li>Enseignant : fiche complète (état civil, qualifications, contacts, matières) ; candidature validée par l’administrateur ou affectation acceptée/refusée par l’enseignant ; droits d’enseignement limités à l’espace attribué.</li><li>Groupes de discussion et lives : par niveau/classe, par catégorie (formations, répétition), généraux ; mêmes rubriques pour les élèves/étudiants ; pas de message direct enseignant–élève (hors administrateur).</li></ul></div>
+<div class="card"><h3>6. Évaluations et notes</h3><ul><li>Deux rubriques « Évaluation » par espace : évaluation des membres (administrateur seul, /20, moyenne) et épreuves (tous les membres).</li><li>Épreuve : fichier PDF/image, durée, barème des questions (total 20), question bonus ≤ 2 points, réponses uniquement pendant la période, correction question par question, note /20 automatique, PDF des notes identifié par matricule, épreuve corrigée envoyée, page Notes.</li><li>Rattrapage : demande dans les 48 h ; sans bonus ; 2/20 automatique sans évaluation après 48 h (modifiable par l’administrateur seul) ; PDF régénéré avec les notes de rattrapage.</li><li>Obligation d’évaluer au moins une fois toutes les 2 semaines.</li></ul></div>
+<div class="card"><h3>7. Matricule</h3><p>Format AAEFXSP + 5 chiffres (ex. 26EFXSP68970), généré à la validation de l’inscription ou de l’affectation, unique et personnel, conservé dans tous les espaces, inscrit sur les fiches d’inscription, attestations et certificats, et listé avec nom et e-mail dans la page d’évaluation de l’administrateur.</p></div>
+<div class="card"><h3>8. Rémunération des enseignants</h3><ul><li>Taux défini par l’administrateur à l’affectation, appliqué au montant de la formation/du cours ; gain mensuel dès le premier téléversement et uniquement pendant l’affectation.</li><li>Primes possibles si la moyenne des évaluations ≥ 18/20, ajoutées au salaire.</li><li>Page de gestion des primes et paiements (administrateur) ; consultation par l’enseignant dans Mon compte.</li></ul></div>
+<div class="card"><h3>9. Établissements</h3><ul><li>Enregistrement avec les coordonnées du gestionnaire, préalablement inscrit ; activités ajoutées ou supprimées par le gestionnaire, suppression possible par l’administrateur.</li><li>Abonnement des utilisateurs à un établissement, participation aux événements et recrutements pour les activités.</li></ul></div>
+<div class="card"><h3>10. Agenda</h3><p>Planning, tâches et suivi ; scan de l’emploi du temps limité aux créneaux horaires occupés (2 à 3 intervalles) par jour.</p></div>
+<div class="card"><h3>11. Contraintes techniques</h3><p>Application web en une page (HTML, CSS, JavaScript), base de données et stockage Supabase, PDF générés dans le navigateur, mode clair/sombre, français/anglais, accessibilité clavier, données personnelles soumises à la politique de confidentialité.</p></div>`);
+
+// ---------- Agenda : scan limité aux créneaux occupés ----------
+const _PST=parseScheduleText;
+parseScheduleText=function(t){
+  const rows=_PST(t),freq=new Map();
+  rows.forEach(r=>{const k=r.start+'-'+r.end;freq.set(k,(freq.get(k)||0)+1)});
+  const keep=[...freq.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,3).map(x=>x[0]),seen=new Set();
+  return rows.filter(r=>{const k=r.start+'-'+r.end,s=r.day+'|'+k;if(!keep.includes(k)||seen.has(s))return false;seen.add(s);return true}).map(r=>({...r,label:'Occupé'}));
+};
+
+
+// ---------- Pages d'espace (structure en tuiles) ----------
+document.head.insertAdjacentHTML('beforeend','<style>.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem;margin:1rem 0}@media(min-width:760px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}.tile{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:.55rem;min-height:116px;padding:1rem .5rem;border-radius:14px;background:var(--soft)!important;color:var(--ink)!important;border:2px solid transparent!important;font:700 1rem Georgia,serif;text-align:center;text-decoration:none;cursor:pointer;animation:none!important}.tile:hover{border-color:var(--gold)!important}.tile:not(.alt):is(button){border-color:var(--gold)!important}.tile svg{width:34px;height:34px}.spcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:1rem}</style>');
+const SVGI={info:'<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',file:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',video:'<rect x="2" y="6" width="14" height="12" rx="2"/><path d="m22 8-6 4 6 4z"/>',image:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>',audio:'<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',users:'<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><circle cx="18" cy="9" r="3"/><path d="M22 20a5 5 0 0 0-5-5"/>',msg:'<path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-5.4A8 8 0 1 1 21 12z"/>',radio:'<circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19 5a10 10 0 0 1 0 14M5 19A10 10 0 0 1 5 5"/>',clip:'<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M8 12h8M8 16h5"/>',pen:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',chart:'<path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 5-6"/>',star:'<path d="m12 2 3 7 7 .6-5.3 4.6 1.7 7.3L12 17.8 5.6 21.5l1.7-7.3L2 9.6 9 9z"/>'};
+const ico=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SVGI[n]||''}</svg>`;
+const KINDS={pdf:['pdf','word','excel','powerpoint','autre'],video:['video'],image:['image'],audio:['audio']};
+const vurl=new Map();
+async function voiceUrl(path){if(vurl.has(path))return vurl.get(path);const r=await db.storage.from('group-media').createSignedUrl(path,3600),u=r.data?.signedUrl||'';if(u)vurl.set(path,u);return u}
+let REC=null;
+async function voiceToggle(btn,upload){
+  if(REC&&REC.state==='recording'){REC.stop();return}
+  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)return toast('Enregistrement vocal non pris en charge par ce navigateur',1);
+  try{
+    const st=await navigator.mediaDevices.getUserMedia({audio:true}),ch=[];REC=new MediaRecorder(st);
+    REC.ondataavailable=e=>{if(e.data.size)ch.push(e.data)};
+    REC.onstop=async()=>{st.getTracks().forEach(t=>t.stop());btn.textContent='🎙️ Vocal';btn.classList.remove('danger');const b=new Blob(ch,{type:REC.mimeType||'audio/webm'});if(b.size>15*1024*1024)return toast('Vocal trop long',1);try{await upload(b)}catch(x){toast(x.message||'Envoi impossible',1)}};
+    REC.start();btn.textContent='⏹ Envoyer';btn.classList.add('danger');
+  }catch(e){toast('Micro inaccessible : autorisez-le dans le navigateur',1)}
+}
+async function spaceContents(key,role){
+  const k=key[0],v=key.slice(2);
+  if(k==='f')return q(db.from('contents').select('*').eq('form_id',+v).order('created_at',{ascending:false}));
+  const all=await q(db.from('contents').select('*').eq('section','repetition').order('created_at',{ascending:false}));
+  return all.filter(c=>inSpace(c,v)||(!admin&&!String(c.classe||'').trim()));
+}
+async function chatTab(key,head){
+  const mm=new Map(((await db.rpc('efx_space_members',{p_space:key})).data||[]).map(m=>[m.user_id,m]));
+  set(head+`<div id="sp-log" class="efx-group-chat"></div><form id="sp-send" class="efx-group-composer"><input name="b" maxlength="1000" placeholder="Votre message…" autocomplete="off"><button class="btn">Envoyer</button><button class="btn alt" type="button" id="sp-rec">🎙️ Vocal</button></form><p class="small">Discussion commune de l’espace : tous ses membres (enseignants, élèves/étudiants, administrateur) peuvent écrire et envoyer des vocaux.</p>`);
+  clearInterval(window.__spT);
+  const draw=async()=>{
+    const box=$('#sp-log');if(!box){clearInterval(window.__spT);return}
+    const ms=(await q(db.from('space_messages').select('*').eq('space_key',key).order('id',{ascending:false}).limit(100))).reverse(),last=String(ms.length?ms[ms.length-1].id:0);
+    if(box.dataset.last===last)return;
+    const html=await Promise.all(ms.map(async m=>{const p=mm.get(m.sender),mine=m.sender===user.id,u=avUrl(p?.avatar_path);let body=esc(m.body||'');if(m.message_type==='voice'){const url=await voiceUrl(m.media_path);body=url?`<audio controls preload="none" src="${esc(url)}"></audio>`:'<em>Vocal indisponible</em>'}return `<div class="efx-group-message ${mine?'mine':''}"><span class="efx-group-avatar">${u?`<img src="${esc(u)}" alt="">`:'👤'}</span><div class="efx-group-bubble"><b class="small">${mine?'Moi':esc(p?.full_name||'Membre')}</b> <span class="tag">${esc(p?.role||'')}</span> <span class="small">${fdt(m.created_at)}</span><div>${body}</div></div></div>`}));
+    box.innerHTML=html.join('')||'<p class="small">Aucun message. Écrivez le premier !</p>';box.dataset.last=last;box.scrollTop=box.scrollHeight;
+  };
+  await draw();
+  window.__spT=setInterval(()=>{if(document.hidden)return;draw()},6000);
+  $('#sp-send').onsubmit=async ev=>{ev.preventDefault();const b=ev.target.b.value.trim();if(!b)return;ev.target.b.value='';const r=await db.from('space_messages').insert({space_key:key,body:b,message_type:'text'});r.error?toast(r.error.message,1):draw()};
+  $('#sp-rec').onclick=()=>voiceToggle($('#sp-rec'),async blob=>{const p=`spaces/${safeName(key)}/${user.id}/${Date.now()}.webm`,u=await db.storage.from('group-media').upload(p,blob,{contentType:blob.type});if(u.error)throw u.error;const r=await db.from('space_messages').insert({space_key:key,message_type:'voice',media_path:p,mime_type:blob.type});if(r.error)throw r.error;draw()});
+}
+R.espace=async arg=>{
+  if(need()||needSub('Espace'))return;
+  const[key,tab]=keyOf(arg).split('|'),k=(key||'')[0],v=(key||'').slice(2);
+  if(!['f','r'].includes(k)||!v)return set(denied);
+  const role=await spaceRole(key);
+  if(!role)return set(`<div class="card narrow"><h2>Espace réservé</h2><p>Le contenu de cet espace est réservé à ses membres.</p><a class="btn" href="${k==='f'?'#/candidature/f'+v:'#/candidature/repetition'}">S’inscrire</a></div>`);
+  const title=(await spaceTitle(key)).replace(/^Cours de répétition · /,''),kind=k==='f'?'Formation':'Cours de répétition',T=encodeURIComponent;
+  const home=`<p><a class="small" href="#/espace/${T(key)}">← Page : ${kind} — ${esc(title)}</a></p>`;
+  const tile=(id,lab,ic,href)=>`<a class="tile" href="${href||'#/espace/'+T(key+'|'+id)}">${ico(ic)}<span>${lab}</span></a>`;
+  if(!tab){
+    return set(`<section class="spcard"><h2>Page : ${kind} — ${esc(title)}</h2><div class="tiles">${tile('presentation','Présentation','info')}${tile('pdf','Cours PDF','file')}${tile('video','Vidéos','video')}${tile('image','Images','image')}${tile('audio','Audios','audio')}${tile('membres','Membres','users')}${tile('discussion','Discussion','msg')}${tile('live','LIVE','radio')}${tile('formulaires','Formulaires','clip')}${tile('','Évaluation','pen',link('epreuves',key))}${tile('','Notes','chart',link('notes',key))}${admin?tile('','Évaluation des membres','star',link('evaluations',key)):''}</div></section>`);
+  }
+  const LAB={presentation:'Présentation',pdf:'Cours PDF et documents',video:'Vidéos',image:'Images',audio:'Audios',membres:'Membres',discussion:'Discussion',live:'LIVE',formulaires:'Formulaires'};
+  const head=`${home}<h2>${LAB[tab]||tab}</h2>`;
+  if(KINDS[tab]){
+    const list=(await spaceContents(key,role)).filter(c=>KINDS[tab].includes(c.kind)&&(role==='teacher'||c.is_published!==false));_c=list;
+    return set(`${head}${role==='teacher'?`<p><a class="btn sm alt" href="${admin?'#/admin/contenus':'#/enseignant'}">➕ Ajouter un contenu</a></p>`:''}<div class="grid">${list.map(contentCard).join('')||'<p>Aucun contenu pour le moment.</p>'}</div>`);
+  }
+  if(tab==='membres'){
+    const ms=(await db.rpc('efx_space_members',{p_space:key})).data||[];
+    return set(`${head}<div class="grid">${ms.map(m=>{const u=avUrl(m.avatar_path);return `<div class="card" style="display:flex;gap:.7rem;align-items:center"><span class="efx-group-avatar">${u?`<img src="${esc(u)}" alt="">`:'👤'}</span><div><b>${esc(m.full_name||'Membre')}</b><br><span class="tag">${esc(m.role)}</span></div></div>`}).join('')||'<p>Aucun membre.</p>'}</div>`);
+  }
+  if(tab==='discussion')return chatTab(key,head);
+  if(tab==='live')return set(`${head}<div class="card"><p>Les lives de cet espace se programment et se rejoignent depuis la rubrique LIVE.</p><a class="btn" href="#/live">🔴 Ouvrir LIVE</a></div>`);
+  if(tab==='formulaires')return set(`${head}<div class="grid"><div class="card"><h3>Inscription</h3><a class="btn sm" href="${k==='f'?'#/candidature/f'+v:'#/candidature/repetition'}">Ouvrir le formulaire</a></div><div class="card"><h3>Formulaires d’évaluation</h3><p class="small">Réponses aux épreuves de l’espace.</p><a class="btn sm" href="${link('epreuves',key)}">Ouvrir</a></div></div>`);
+  if(tab==='presentation'){
+    let h='';
+    if(k==='f'){
+      const f=(await q(db.from('forms').select('*').eq('id',+v)))[0]||{},m=(await q(db.from('formation_members').select('*').eq('form_id',+v).eq('user_id',user.id)))[0],cert=(await q(db.from('certificates').select('*').eq('form_id',+v).eq('user_id',user.id)))[0];
+      _fcert=cert?[cert]:[];const steps=f.steps||[],done=new Set(m?.steps_done||[]);
+      h+=`<div class="card"><p>${esc(f.description||'')}</p><p class="small">${f.duration?'Durée : '+esc(f.duration)+' · ':''}${f.start_date?'du '+dt(f.start_date)+' ':''}${f.end_date?'au '+dt(f.end_date):''}</p></div>${steps.length&&m?`<h3>Mes étapes</h3><progress value="${[...done].filter(x=>x<=steps.length).length}" max="${steps.length}"></progress><div class="card">${steps.map((x,i)=>`<p>${done.has(i+1)?'✔':'☐'} ${i+1}. ${esc(x)}</p>`).join('')}</div>`:''}${cert?`<div class="card"><b>Certificat disponible</b> <button class="btn sm" onclick="certMine(${cert.id})">Télécharger le certificat</button></div>`:''}`;
+    }else h+=`<div class="card"><p>Espace du cours de répétition « ${esc(title)} » : contenus, épreuves, notes et discussion réservés à ses membres.</p></div>`;
+    if(role==='student'){const i=await efxInfo(key,user.id);if(i&&i.n>0)h+=`<div class="card"><b>Moyenne générale actuelle : ${num(i.avg)} / 20</b><br><span class="small">${i.n} évaluation(s) · cette moyenne sera la note finale inscrite sur votre ${k==='f'?'certificat':'attestation'}.</span></div>`}
+    const ms=((await db.rpc('efx_space_members',{p_space:key})).data||[]).filter(x=>x.role==='enseignant');
+    h+=`<h3>Enseignants</h3><p>${ms.map(x=>esc(x.full_name)).join(', ')||'Administrateur (enseignant par défaut)'}</p>`;
+    return set(head+h);
+  }
+  set(denied);
+};
+R.formation=async id=>R.espace(encodeURIComponent('f:'+(+id)));
+
+// ---------- Groupes et discussions : même structure + vocaux ----------
+const _GR=R.groupes;
+R.groupes=async a=>{
+  await _GR(a);
+  const t=$('#app [data-group-tab]');if(!t)return;
+  t.parentElement.classList.add('tiles');
+  const ic={discussion:'msg',medias:'image',membres:'users',live:'radio'};
+  t.parentElement.querySelectorAll('[data-group-tab]').forEach(b=>{b.classList.add('tile');b.innerHTML=ico(ic[b.dataset.groupTab]||'info')+'<span>'+esc(b.textContent)+'</span>'});
+  const h=$('#app section.card h2');if(h&&!/^Page :/.test(h.textContent))h.textContent='Page : Groupe — '+h.textContent;
+};
+const _DI=R.discussion;
+R.discussion=async id=>{
+  await _DI(id);
+  const form=$('#cs'),box=$('#cm');if(!form||!box)return;
+  const h=$('#app h2');if(h&&!/^Page :/.test(h.textContent))h.textContent='Page : Discussion — '+h.textContent;
+  h?.insertAdjacentHTML('afterend','<div class="tiles"><a class="tile" href="#/discussion/'+(+id)+'">'+ico('msg')+'<span>Discussion</span></a><a class="tile" href="#/live">'+ico('radio')+'<span>LIVE</span></a></div>');
+  form.insertAdjacentHTML('beforeend','<button class="btn alt" type="button" id="cv-rec">🎙️ Vocal</button>');
+  const voiceify=async()=>{for(const p of box.querySelectorAll('.bubble p')){const m=/^\[\[voice:(.+)\]\]$/.exec(p.textContent.trim());if(!m)continue;const u=await voiceUrl(m[1]);p.innerHTML=u?`<audio controls preload="none" src="${esc(u)}"></audio>`:'<em>Vocal indisponible</em>'}};
+  new MutationObserver(voiceify).observe(box,{childList:true});voiceify();
+  $('#cv-rec').onclick=()=>voiceToggle($('#cv-rec'),async blob=>{const p=`chats/${+id}/${user.id}/${Date.now()}.webm`,u=await db.storage.from('group-media').upload(p,blob,{contentType:blob.type});if(u.error)throw u.error;const r=await db.rpc('send_chat_message',{p_chat:+id,p_body:`[[voice:${p}]]`});if(r.error)throw r.error;toast('Vocal envoyé')});
+};
+window.efxInfo=async(space,stu)=>{try{const r=await db.rpc('efx_cert_info',{p_space:space,p_student:stu});return r.data&&r.data[0]||null}catch(e){return null}};
+window.efxLines=i=>i?[...(i.n>0&&i.avg!=null?['Note finale : '+Number(i.avg).toFixed(2).replace('.',',')+' / 20 (moyenne générale de '+i.n+' évaluation'+(i.n>1?'s':'')+')']:[]),...(i.matricule?['Matricule : '+i.matricule]:[])]:[];
+window.efxMatLine=i=>i&&i.matricule?['Matricule : '+i.matricule]:[];
+
+// ---------- Démarrage ----------
+const _route=route;
+route=function(){window.__efxRouted=1;return _route.apply(this,arguments)};
+loadPlans().finally(()=>{if(/^#\/(abonnement|modalites)/.test(location.hash)&&window.__efxRouted)route();if(!db)route()});
+setTimeout(()=>{if(!window.__efxRouted)route()},2500);
+})();
 </script>
 </body>
 </html>
